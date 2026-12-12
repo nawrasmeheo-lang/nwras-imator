@@ -70,40 +70,67 @@ const char* gWorkspaceModes[] = { "OBJECT MODE", "EDIT MODE", "SCULPT MODE", "UV
 void ApplyTheme() {
     ImGui::StyleColorsDark();
     ImGuiStyle& s = ImGui::GetStyle();
-    s.WindowRounding = 3.0f;
+    const ImVec4 accent(gUiAccentColor[0], gUiAccentColor[1], gUiAccentColor[2], gUiAccentColor[3]);
+    const bool darker = gThemeChoice == 1;
+    const bool highContrast = gThemeChoice == 2;
+    const ImVec4 windowBg = darker ? ImVec4(0.045f, 0.049f, 0.057f, 1.0f) :
+                            highContrast ? ImVec4(0.025f, 0.028f, 0.034f, 1.0f) : kBackground;
+    const ImVec4 panelBg = darker ? ImVec4(0.070f, 0.076f, 0.088f, 1.0f) :
+                           highContrast ? ImVec4(0.105f, 0.112f, 0.125f, 1.0f) : kPanel;
+    const ImVec4 frameBg = darker ? ImVec4(0.105f, 0.113f, 0.128f, 1.0f) :
+                           highContrast ? ImVec4(0.19f, 0.20f, 0.22f, 1.0f) : ImVec4(0.16f, 0.18f, 0.21f, 1.0f);
+    const ImVec4 border = highContrast ? ImVec4(0.38f, 0.41f, 0.47f, 1.0f) :
+                          ImVec4(0.22f, 0.24f, 0.28f, 1.0f);
+
+    s.WindowRounding = 4.0f;
     s.ChildRounding = 3.0f;
     s.FrameRounding = 3.0f;
-    s.PopupRounding = 3.0f;
-    s.ScrollbarRounding = 5.0f;
+    s.PopupRounding = 4.0f;
+    s.ScrollbarRounding = 6.0f;
     s.GrabRounding = 3.0f;
+    s.TabRounding = 4.0f;
     s.WindowBorderSize = 1.0f;
-    s.FrameBorderSize = 0.0f;
-    s.ItemSpacing = ImVec2(7.0f, 5.0f);
-    s.WindowPadding = ImVec2(8.0f, 7.0f);
-    s.TabRounding = 3.0f;
+    s.ChildBorderSize = 1.0f;
+    s.PopupBorderSize = 1.0f;
+    s.FrameBorderSize = highContrast ? 1.0f : 0.0f;
+    s.WindowPadding = ImVec2(10.0f, 8.0f);
+    s.FramePadding = ImVec2(7.0f, 5.0f);
+    s.ItemSpacing = ImVec2(8.0f, 6.0f);
+    s.ItemInnerSpacing = ImVec2(6.0f, 5.0f);
+    s.ScrollbarSize = 13.0f;
+    s.GrabMinSize = 10.0f;
 
     ImVec4* c = s.Colors;
-    c[ImGuiCol_WindowBg] = kBackground;
-    c[ImGuiCol_ChildBg] = kPanelDark;
-    c[ImGuiCol_TitleBg] = kPanelDark;
-    c[ImGuiCol_TitleBgActive] = kPanel;
-    c[ImGuiCol_MenuBarBg] = kPanelDark;
-    c[ImGuiCol_Header] = ImVec4(0.23f, 0.25f, 0.29f, 1.0f);
-    c[ImGuiCol_HeaderHovered] = ImVec4(0.31f, 0.33f, 0.38f, 1.0f);
-    c[ImGuiCol_HeaderActive] = ImVec4(0.39f, 0.41f, 0.46f, 1.0f);
-    c[ImGuiCol_Button] = ImVec4(0.18f, 0.20f, 0.23f, 1.0f);
-    c[ImGuiCol_ButtonHovered] = ImVec4(0.29f, 0.31f, 0.35f, 1.0f);
-    c[ImGuiCol_ButtonActive] = kAccent;
-    c[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.18f, 0.21f, 1.0f);
-    c[ImGuiCol_FrameBgHovered] = ImVec4(0.22f, 0.24f, 0.28f, 1.0f);
-    c[ImGuiCol_Tab] = kPanelDark;
-    c[ImGuiCol_TabHovered] = ImVec4(0.32f, 0.34f, 0.39f, 1.0f);
-    c[ImGuiCol_TabSelected] = kPanel;
-    c[ImGuiCol_CheckMark] = kAccent;
-    c[ImGuiCol_SliderGrab] = kAccent;
-    c[ImGuiCol_Separator] = ImVec4(0.22f, 0.24f, 0.27f, 1.0f);
-    c[ImGuiCol_DockingPreview] = ImVec4(0.92f, 0.39f, 0.17f, 0.55f);
-    c[ImGuiCol_DockingEmptyBg] = kBackground;
+    c[ImGuiCol_Text] = highContrast ? ImVec4(0.97f, 0.98f, 1.0f, 1.0f) : ImVec4(0.88f, 0.90f, 0.93f, 1.0f);
+    c[ImGuiCol_TextDisabled] = ImVec4(0.53f, 0.57f, 0.63f, 1.0f);
+    c[ImGuiCol_WindowBg] = windowBg;
+    c[ImGuiCol_ChildBg] = darker ? windowBg : ImVec4(panelBg.x * 0.78f, panelBg.y * 0.78f, panelBg.z * 0.78f, 1.0f);
+    c[ImGuiCol_PopupBg] = panelBg;
+    c[ImGuiCol_Border] = border;
+    c[ImGuiCol_TitleBg] = windowBg;
+    c[ImGuiCol_TitleBgActive] = panelBg;
+    c[ImGuiCol_MenuBarBg] = windowBg;
+    c[ImGuiCol_Header] = ImVec4(panelBg.x + 0.10f, panelBg.y + 0.10f, panelBg.z + 0.11f, 1.0f);
+    c[ImGuiCol_HeaderHovered] = ImVec4(panelBg.x + 0.17f, panelBg.y + 0.17f, panelBg.z + 0.18f, 1.0f);
+    c[ImGuiCol_HeaderActive] = ImVec4(panelBg.x + 0.22f, panelBg.y + 0.22f, panelBg.z + 0.23f, 1.0f);
+    c[ImGuiCol_Button] = ImVec4(frameBg.x + 0.025f, frameBg.y + 0.025f, frameBg.z + 0.025f, 1.0f);
+    c[ImGuiCol_ButtonHovered] = ImVec4(accent.x, accent.y, accent.z, 0.48f);
+    c[ImGuiCol_ButtonActive] = accent;
+    c[ImGuiCol_FrameBg] = frameBg;
+    c[ImGuiCol_FrameBgHovered] = ImVec4(frameBg.x + 0.07f, frameBg.y + 0.07f, frameBg.z + 0.07f, 1.0f);
+    c[ImGuiCol_FrameBgActive] = ImVec4(frameBg.x + 0.11f, frameBg.y + 0.11f, frameBg.z + 0.11f, 1.0f);
+    c[ImGuiCol_Tab] = windowBg;
+    c[ImGuiCol_TabHovered] = ImVec4(accent.x, accent.y, accent.z, 0.55f);
+    c[ImGuiCol_TabSelected] = panelBg;
+    c[ImGuiCol_CheckMark] = accent;
+    c[ImGuiCol_SliderGrab] = accent;
+    c[ImGuiCol_SliderGrabActive] = accent;
+    c[ImGuiCol_Separator] = border;
+    c[ImGuiCol_ResizeGrip] = ImVec4(accent.x, accent.y, accent.z, 0.20f);
+    c[ImGuiCol_ResizeGripHovered] = ImVec4(accent.x, accent.y, accent.z, 0.70f);
+    c[ImGuiCol_ResizeGripActive] = accent;
+    c[ImGuiCol_DockingPreview] = ImVec4(accent.x, accent.y, accent.z, 0.48f);
+    c[ImGuiCol_DockingEmptyBg] = windowBg;
 }
 
 void SetupDockLayout() {
@@ -932,6 +959,17 @@ int main() {
 
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
+        static int appliedTheme = -1;
+        static float appliedAccent[4] = {-1.0f, -1.0f, -1.0f, -1.0f};
+        bool themeChanged = appliedTheme != gThemeChoice;
+        for (int i = 0; i < 4; ++i)
+            themeChanged = themeChanged || std::fabs(appliedAccent[i] - gUiAccentColor[i]) > 0.0001f;
+        if (themeChanged) {
+            ApplyTheme();
+            appliedTheme = gThemeChoice;
+            for (int i = 0; i < 4; ++i) appliedAccent[i] = gUiAccentColor[i];
+        }
+        io.FontGlobalScale = gUiScale;
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
