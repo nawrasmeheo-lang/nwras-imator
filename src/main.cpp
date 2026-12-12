@@ -17,12 +17,15 @@ constexpr ImVec4 kAccent(0.92f, 0.39f, 0.17f, 1.0f);
 int gTool = 0;
 int gFrame = 1;
 int gSelectedObject = 0;
+int gWorkspace = 2;
 bool gPlaying = false;
 bool gShowGrid = true;
 bool gShowAxes = true;
 bool gShowToolbar = true;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
+const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
+const char* gWorkspaceModes[] = { "OBJECT MODE", "EDIT MODE", "SCULPT MODE", "UV EDITOR", "MATERIAL PREVIEW", "POSE / ANIMATION", "RIGGING WORKSPACE", "RENDER WORKSPACE", "COMPOSITING" };
 
 void ApplyTheme() {
     ImGui::StyleColorsDark();
@@ -115,6 +118,20 @@ void DrawTopBar() {
         ImGui::MenuItem("Axes", nullptr, &gShowAxes);
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Workspace")) {
+        for (int i = 0; i < 9; ++i) {
+            if (ImGui::MenuItem(gWorkspaces[i], nullptr, gWorkspace == i))
+                gWorkspace = i;
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SameLine();
+    for (int i = 0; i < 9; ++i) {
+        ImGui::PushID(100 + i);
+        if (ImGui::SmallButton(gWorkspaces[i])) gWorkspace = i;
+        ImGui::PopID();
+        if (i != 8) ImGui::SameLine(0, 3);
+    }
     if (ImGui::BeginMenu("Window")) {
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
@@ -131,9 +148,20 @@ void DrawToolbar() {
     ImGui::Begin("Toolbar");
     ImGui::TextDisabled("TOOLS");
     ImGui::Separator();
+    const char* toolSets[9][4] = {
+        {"Select", "Move", "Rotate", "Scale"},
+        {"Select", "Extrude", "Inset", "Bevel"},
+        {"Draw", "Smooth", "Grab", "Flatten"},
+        {"Select UV", "Move UV", "Rotate UV", "Scale UV"},
+        {"Select", "Sample", "Paint", "Preview"},
+        {"Select", "Keyframe", "Marker", "Playback"},
+        {"Select", "Bones", "Parent", "Pose"},
+        {"Render", "Preview", "Camera", "Output"},
+        {"Select", "Connect", "Reroute", "Frame"}
+    };
     for (int i = 0; i < 4; ++i) {
         ImGui::PushID(i);
-        if (ImGui::Selectable(gTools[i], gTool == i, 0, ImVec2(0, 34)))
+        if (ImGui::Selectable(toolSets[gWorkspace][i], gTool == i, 0, ImVec2(0, 34)))
             gTool = i;
         ImGui::PopID();
     }
@@ -149,7 +177,7 @@ void DrawToolbar() {
 void DrawViewport() {
     ImGui::Begin("3D Viewport");
     ImGui::BeginChild("ViewportHeader", ImVec2(0, 27), false);
-    ImGui::TextDisabled("OBJECT MODE");
+    ImGui::TextDisabled(gWorkspaceModes[gWorkspace]);
     ImGui::SameLine();
     ImGui::TextDisabled("|");
     ImGui::SameLine();
@@ -214,9 +242,9 @@ void DrawProperties() {
     ImGui::Begin("Properties");
     if (ImGui::BeginTabBar("PropertyTabs")) {
         if (ImGui::BeginTabItem("Item")) {
-            ImGui::TextDisabled("TRANSFORM");
+            ImGui::TextDisabled(gWorkspace == 4 ? "MATERIAL SETTINGS" : gWorkspace == 7 ? "OUTPUT SETTINGS" : gWorkspace == 8 ? "COMPOSITOR SETTINGS" : "TRANSFORM");
             ImGui::Separator();
-            ImGui::Text("Location");
+            ImGui::Text(gWorkspace == 3 ? "UV Position" : "Location");
             float location[3] = { 0.0f, 0.0f, 0.0f };
             ImGui::DragFloat3("##Location", location, 0.1f);
             ImGui::Text("Rotation");
@@ -264,7 +292,7 @@ void DrawTimeline() {
 
     ImGui::Separator();
     ImGui::BeginChild("TimelineTracks", ImVec2(0, 0), false);
-    ImGui::TextDisabled("CHANNELS");
+    ImGui::TextDisabled(gWorkspace == 8 ? "NODE CHANNELS" : gWorkspace == 7 ? "RENDER QUEUE" : "CHANNELS");
     ImGui::SameLine(125.0f);
     ImVec2 rulerStart = ImGui::GetCursorScreenPos();
     float rulerWidth = std::max(100.0f, ImGui::GetContentRegionAvail().x);
@@ -313,7 +341,7 @@ void DrawStatusBar() {
     ImGui::SameLine();
     ImGui::TextDisabled("|  Ready");
     ImGui::SameLine(ImGui::GetWindowWidth() - 110.0f);
-    ImGui::TextDisabled("Frame %d / 250", gFrame);
+    ImGui::TextDisabled("%s  |  Frame %d / 250", gWorkspaces[gWorkspace], gFrame);
     ImGui::End();
 }
 }
