@@ -719,6 +719,8 @@ void DrawRemainingPanels() {
             ImGui::Separator();
             if (gAnimationEditor == 0) {
                 ImGui::TextDisabled("DOPESHEET / KEYFRAME CHANNELS");
+                ImGui::SameLine();
+                ImGui::TextDisabled("|  ◆ Selected style preview");
                 if (ImGui::BeginTable("DopeSheetTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
                     ImGui::TableSetupColumn("Channel", ImGuiTableColumnFlags_WidthFixed, 155.0f);
                     ImGui::TableSetupColumn("Keyframes", ImGuiTableColumnFlags_WidthStretch);
@@ -736,8 +738,17 @@ void DrawRemainingPanels() {
                         for (int k = 0; k < 5; ++k) {
                             float x = p.x + w * (0.08f + k * 0.19f);
                             dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + 23.0f), IM_COL32(75, 81, 91, 110));
-                            if ((row + k) % 2 == 0)
-                                dl->AddCircleFilled(ImVec2(x, p.y + 11.0f), 4.5f, IM_COL32(232, 169, 75, 255));
+                            if ((row + k) % 2 == 0) {
+                                // Blender-style diamond keyframe marker.
+                                const ImVec2 center(x, p.y + 11.0f);
+                                const float radius = 6.0f;
+                                const ImVec2 top(center.x, center.y - radius);
+                                const ImVec2 right(center.x + radius, center.y);
+                                const ImVec2 bottom(center.x, center.y + radius);
+                                const ImVec2 left(center.x - radius, center.y);
+                                dl->AddQuadFilled(top, right, bottom, left, IM_COL32(244, 177, 78, 255));
+                                dl->AddQuad(top, right, bottom, left, IM_COL32(255, 218, 151, 255), 1.0f);
+                            }
                         }
                         ImGui::Dummy(ImVec2(w, 24.0f));
                     }
