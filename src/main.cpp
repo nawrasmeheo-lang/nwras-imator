@@ -626,7 +626,7 @@ void DrawAuxiliaryWindows() {
             ImGui::TextDisabled("RECENT PROJECTS");
             const char* recentProjects[] = {"Untitled Project.nwproj", "Minecraft Animation.nwproj", "Character Test.nwproj", "Blockout Scene.nwproj"};
             for (int i = 0; i < 4; ++i) {
-                if (gFileFilter[0] == '\\0' || std::string(recentProjects[i]).find(gFileFilter) != std::string::npos) {
+                if (gFileFilter[0] == '\0' || std::string(recentProjects[i]).find(gFileFilter) != std::string::npos) {
                     if (ImGui::Selectable(recentProjects[i], gSelectedRecentProject == i))
                         gSelectedRecentProject = i;
                 }
