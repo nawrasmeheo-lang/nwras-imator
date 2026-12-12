@@ -22,6 +22,15 @@ bool gPlaying = false;
 bool gShowGrid = true;
 bool gShowAxes = true;
 bool gShowToolbar = true;
+bool gShowOutliner = true;
+bool gShowProperties = true;
+bool gShowTimeline = true;
+bool gShowStatusBar = true;
+bool gShowOverlays = true;
+bool gShowStatistics = false;
+int gViewMode = 0;
+int gViewportShading = 0;
+char gOutlinerFilter[96] = "";
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -116,6 +125,11 @@ void DrawTopBar() {
         ImGui::MenuItem("Toolbar", nullptr, &gShowToolbar);
         ImGui::MenuItem("Grid", nullptr, &gShowGrid);
         ImGui::MenuItem("Axes", nullptr, &gShowAxes);
+        ImGui::MenuItem("Overlays", nullptr, &gShowOverlays);
+        ImGui::MenuItem("Statistics", nullptr, &gShowStatistics);
+        ImGui::Separator();
+        ImGui::MenuItem("Frame Selected", "Numpad .");
+        ImGui::MenuItem("Toggle Perspective", "Numpad 5");
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Workspace")) {
@@ -132,7 +146,41 @@ void DrawTopBar() {
         ImGui::PopID();
         if (i != 8) ImGui::SameLine(0, 3);
     }
+    if (ImGui::BeginMenu("Add")) {
+        if (ImGui::BeginMenu("Mesh")) {
+            ImGui::MenuItem("Cube"); ImGui::MenuItem("UV Sphere");
+            ImGui::MenuItem("Cylinder"); ImGui::MenuItem("Plane");
+            ImGui::MenuItem("Cone"); ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Curve")) {
+            ImGui::MenuItem("Bezier"); ImGui::MenuItem("Circle"); ImGui::EndMenu();
+        }
+        ImGui::MenuItem("Camera"); ImGui::MenuItem("Light");
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Select")) {
+        ImGui::MenuItem("All", "A"); ImGui::MenuItem("None", "Alt+A");
+        ImGui::MenuItem("Invert", "Ctrl+I"); ImGui::Separator();
+        ImGui::MenuItem("Select Linked", "L");
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Object")) {
+        ImGui::MenuItem("Transform"); ImGui::MenuItem("Set Origin");
+        ImGui::MenuItem("Parent"); ImGui::MenuItem("Duplicate", "Shift+D");
+        ImGui::MenuItem("Delete", "X");
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Render")) {
+        ImGui::MenuItem("Render Image", "F12"); ImGui::MenuItem("Render Animation", "Ctrl+F12");
+        ImGui::MenuItem("View Render"); ImGui::EndMenu();
+    }
     if (ImGui::BeginMenu("Window")) {
+        ImGui::MenuItem("Toolbar", nullptr, &gShowToolbar);
+        ImGui::MenuItem("Outliner", nullptr, &gShowOutliner);
+        ImGui::MenuItem("Properties", nullptr, &gShowProperties);
+        ImGui::MenuItem("Timeline", nullptr, &gShowTimeline);
+        ImGui::MenuItem("Status Bar", nullptr, &gShowStatusBar);
+        ImGui::Separator();
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
     }
@@ -168,9 +216,16 @@ void DrawToolbar() {
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::TextDisabled("VIEW");
-    if (ImGui::SmallButton("Front")) {}
-    if (ImGui::SmallButton("Side")) {}
-    if (ImGui::SmallButton("Top")) {}
+    if (ImGui::SmallButton("Front")) gViewMode = 1;
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Side")) gViewMode = 2;
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Top")) gViewMode = 3;
+    ImGui::Separator();
+    ImGui::TextDisabled("PIVOT");
+    const char* pivots[] = {"Median", "Cursor", "Individual"};
+    ImGui::SetNextItemWidth(-1);
+    ImGui::Combo("##Pivot", &gTool, pivots, 3);
     ImGui::End();
 }
 
@@ -181,10 +236,14 @@ void DrawViewport() {
     ImGui::SameLine();
     ImGui::TextDisabled("|");
     ImGui::SameLine();
-    ImGui::TextDisabled("User Perspective");
+    const char* viewModes[] = {"User Perspective", "Front Orthographic", "Side Orthographic", "Top Orthographic"};
+    ImGui::SetNextItemWidth(155.0f);
+    ImGui::Combo("##ViewMode", &gViewMode, viewModes, 4);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 150.0f);
-    ImGui::TextDisabled("Solid View");
+    ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 125.0f);
+    const char* shadingModes[] = {"Solid", "Material", "Rendered", "Wireframe"};
+    ImGui::SetNextItemWidth(105.0f);
+    ImGui::Combo("##Shading", &gViewportShading, shadingModes, 4);
     ImGui::EndChild();
 
     ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -213,15 +272,31 @@ void DrawViewport() {
             draw->AddCircleFilled(ImVec2(cx, cy), 3.0f, IM_COL32(225, 225, 230, 255));
         }
     }
-    draw->AddText(ImVec2(origin.x + 12, origin.y + 10), IM_COL32(160, 166, 177, 255),
-                  "Viewport preview - interface only");
+    if (gShowOverlays) {
+        draw->AddText(ImVec2(origin.x + 12, origin.y + 10), IM_COL32(160, 166, 177, 255),
+                      "Viewport preview - interface only");
+        if (gShowStatistics)
+            draw->AddText(ImVec2(origin.x + 12, origin.y + 30), IM_COL32(190, 194, 202, 255),
+                          "Objects: 3 | Vertices: -- | Faces: --");
+    }
     ImGui::Dummy(avail);
     ImGui::End();
 }
 
 void DrawOutliner() {
+    if (!gShowOutliner) return;
     ImGui::Begin("Outliner");
     ImGui::TextDisabled("SCENE COLLECTION");
+    ImGui::SameLine();
+    if (ImGui::SmallButton("+")) {}
+    ImGui::SameLine();
+    if (ImGui::SmallButton("...")) ImGui::OpenPopup("OutlinerOptions");
+    if (ImGui::BeginPopup("OutlinerOptions")) {
+        ImGui::MenuItem("Show Hidden"); ImGui::MenuItem("Sort Alphabetically");
+        ImGui::MenuItem("Sync Selection"); ImGui::EndPopup();
+    }
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##OutlinerFilter", "Search objects...", gOutlinerFilter, sizeof(gOutlinerFilter));
     ImGui::Separator();
     if (ImGui::TreeNodeEx("Scene Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
         if (ImGui::TreeNodeEx("Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
@@ -239,6 +314,7 @@ void DrawOutliner() {
 }
 
 void DrawProperties() {
+    if (!gShowProperties) return;
     ImGui::Begin("Properties");
     if (ImGui::BeginTabBar("PropertyTabs")) {
         if (ImGui::BeginTabItem("Item")) {
@@ -264,6 +340,15 @@ void DrawProperties() {
         if (ImGui::BeginTabItem("View")) {
             ImGui::Checkbox("Show Grid", &gShowGrid);
             ImGui::Checkbox("Show Axes", &gShowAxes);
+            ImGui::Checkbox("Show Overlays", &gShowOverlays);
+            ImGui::Checkbox("Statistics", &gShowStatistics);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Tool Settings")) {
+            ImGui::TextDisabled("TOOL OPTIONS");
+            ImGui::Separator();
+            ImGui::Text("Active: %s", gTools[gTool]);
+            ImGui::Checkbox("Show tool hints", &gShowOverlays);
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
@@ -272,6 +357,7 @@ void DrawProperties() {
 }
 
 void DrawTimeline() {
+    if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
     ImGui::BeginChild("TimelineControls", ImVec2(0, 30), false);
     if (ImGui::SmallButton("|<")) gFrame = 1;
@@ -331,6 +417,7 @@ void DrawTimeline() {
 }
 
 void DrawStatusBar() {
+    if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - 23.0f));
     ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, 23.0f));
