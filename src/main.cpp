@@ -61,6 +61,7 @@ char gProjectDirectory[256] = "Projects/";
 char gFileFilter[96] = "";
 int gSelectedRecentProject = 0;
 bool gShowNotifications = false;
+bool gShowEditorReference = false;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -238,6 +239,7 @@ void DrawTopBar() {
         if (ImGui::MenuItem("Color Picker")) gShowColorPicker = true;
         if (ImGui::MenuItem("Workspace Layouts")) gShowLayoutManager = true;
         if (ImGui::MenuItem("Notifications")) gShowNotifications = true;
+        if (ImGui::MenuItem("Editor Type Reference")) gShowEditorReference = true;
         ImGui::Separator();
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
@@ -853,9 +855,8 @@ void DrawInterfaceFinishing() {
     }
 
     ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
-    static bool showEditorReference = false;
-    if (showEditorReference) {
-        if (ImGui::Begin("Editor Type Reference", &showEditorReference)) {
+    if (gShowEditorReference) {
+        if (ImGui::Begin("Editor Type Reference", &gShowEditorReference)) {
             ImGui::TextDisabled("AVAILABLE EDITOR PANELS");
             if (ImGui::BeginTable("EditorReferenceTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
                 ImGui::TableSetupColumn("Editor");
