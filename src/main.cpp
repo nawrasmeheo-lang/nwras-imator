@@ -215,19 +215,13 @@ void DrawTopBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Workspace")) {
-        for (int i = 0; i < 9; ++i) {
-            if (ImGui::MenuItem(gWorkspaces[i], nullptr, gWorkspace == i))
-                gWorkspace = i;
-        }
+        for (int i = 0; i < 9; ++i)
+            if (ImGui::MenuItem(gWorkspaces[i], nullptr, gWorkspace == i)) gWorkspace = i;
         ImGui::EndMenu();
     }
     ImGui::SameLine();
-    for (int i = 0; i < 9; ++i) {
-        ImGui::PushID(100 + i);
-        if (ImGui::SmallButton(gWorkspaces[i])) gWorkspace = i;
-        ImGui::PopID();
-        if (i != 8) ImGui::SameLine(0, 3);
-    }
+    ImGui::SetNextItemWidth(132.0f);
+    ImGui::Combo("##WorkspaceQuick", &gWorkspace, gWorkspaces, 9);
     if (ImGui::BeginMenu("Add")) {
         if (ImGui::BeginMenu("Mesh")) {
             ImGui::MenuItem("Cube"); ImGui::MenuItem("UV Sphere");
@@ -285,7 +279,6 @@ void DrawTopBar() {
     }
     ImGui::EndMainMenuBar();
 }
-
 void DrawToolbar() {
     if (!gShowToolbar) return;
     ImGui::Begin("Toolbar");
@@ -331,18 +324,18 @@ void DrawToolbar() {
 }
 void DrawViewport() {
     ImGui::Begin("3D Viewport");
-    ImGui::BeginChild("ViewportHeader", ImVec2(0, 31), false);
-    ImGui::TextDisabled(gWorkspaceModes[gWorkspace]);
+    ImGui::BeginChild("ViewportHeader", ImVec2(0, 34), false);
+    ImGui::TextDisabled("%s", gWorkspaceModes[gWorkspace]);
     ImGui::SameLine();
     ImGui::TextDisabled("|");
     ImGui::SameLine();
     const char* viewModes[] = {"User Perspective", "Front Orthographic", "Side Orthographic", "Top Orthographic"};
-    ImGui::SetNextItemWidth(145.0f);
+    ImGui::SetNextItemWidth(142.0f);
     ImGui::Combo("##ViewMode", &gViewMode, viewModes, 4);
     ImGui::SameLine();
     if (ImGui::SmallButton("Frame")) {}
     ImGui::SameLine();
-    if (ImGui::SmallButton(gShowGizmo ? "Gizmo On" : "Gizmo Off")) gShowGizmo = !gShowGizmo;
+    if (ImGui::SmallButton(gShowGizmo ? "Gizmo" : "Gizmo Off")) gShowGizmo = !gShowGizmo;
     ImGui::SameLine();
     if (ImGui::SmallButton(gShowViewportSidebar ? "Sidebar On" : "Sidebar")) gShowViewportSidebar = !gShowViewportSidebar;
     ImGui::SameLine();
@@ -358,16 +351,16 @@ void DrawViewport() {
     }
     ImGui::SameLine();
     const char* shadingModes[] = {"Solid", "Material", "Rendered", "Wireframe"};
-    ImGui::SetNextItemWidth(100.0f);
+    ImGui::SetNextItemWidth(92.0f);
     ImGui::Combo("##Shading", &gViewportShading, shadingModes, 4);
     ImGui::EndChild();
 
     ImVec2 origin = ImGui::GetCursorScreenPos();
     ImVec2 avail = ImGui::GetContentRegionAvail();
+    avail.x = std::max(1.0f, avail.x);
+    avail.y = std::max(1.0f, avail.y);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->AddRectFilled(origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
-                        IM_COL32(32, 35, 42, 255));
-
+    draw->AddRectFilled(origin, ImVec2(origin.x + avail.x, origin.y + avail.y), IM_COL32(32, 35, 42, 255));
     if (gShowGrid && gShowFloor) {
         const float cx = origin.x + avail.x * 0.50f;
         const float cy = origin.y + avail.y * 0.61f;
@@ -375,49 +368,43 @@ void DrawViewport() {
         for (int i = -12; i <= 12; ++i) {
             float t = static_cast<float>(i) / 12.0f;
             ImU32 col = i == 0 ? IM_COL32(93, 105, 119, 175) : IM_COL32(61, 67, 78, 125);
-            draw->AddLine(ImVec2(cx - span, cy + t * span * 0.28f),
-                          ImVec2(cx + span, cy + t * span * 0.28f), col);
-            draw->AddLine(ImVec2(cx + t * span, cy - span * 0.34f),
-                          ImVec2(cx + t * span, cy + span * 0.34f), col);
+            draw->AddLine(ImVec2(cx-span, cy+t*span*0.28f), ImVec2(cx+span, cy+t*span*0.28f), col);
+            draw->AddLine(ImVec2(cx+t*span, cy-span*0.34f), ImVec2(cx+t*span, cy+span*0.34f), col);
         }
         if (gShowAxes) {
-            draw->AddLine(ImVec2(cx, cy), ImVec2(cx + 65, cy),
-                          IM_COL32(205, 83, 76, 255), 2.0f);
-            draw->AddLine(ImVec2(cx, cy), ImVec2(cx, cy - 65),
-                          IM_COL32(91, 177, 116, 255), 2.0f);
-            draw->AddCircleFilled(ImVec2(cx, cy), 3.0f, IM_COL32(225, 225, 230, 255));
+            draw->AddLine(ImVec2(cx,cy), ImVec2(cx+65,cy), IM_COL32(205,83,76,255), 2.0f);
+            draw->AddLine(ImVec2(cx,cy), ImVec2(cx,cy-65), IM_COL32(91,177,116,255), 2.0f);
+            draw->AddCircleFilled(ImVec2(cx,cy), 3.0f, IM_COL32(225,225,230,255));
         }
-        if (gShowCursor)
-            draw->AddCircle(ImVec2(cx + 34.0f, cy - 25.0f), 7.0f, IM_COL32(220, 220, 225, 230), 16, 1.5f);
+        if (gShowCursor) draw->AddCircle(ImVec2(cx+34.0f,cy-25.0f), 7.0f, IM_COL32(220,220,225,230), 16, 1.5f);
     }
     if (gShowGizmo) {
-        const ImVec2 gizmo(origin.x + avail.x - 48.0f, origin.y + 48.0f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x + 22.0f, gizmo.y), IM_COL32(205, 83, 76, 255), 2.5f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x, gizmo.y - 22.0f), IM_COL32(91, 177, 116, 255), 2.5f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x - 13.0f, gizmo.y + 13.0f), IM_COL32(91, 139, 205, 255), 2.5f);
-        draw->AddCircleFilled(gizmo, 3.0f, IM_COL32(220, 220, 225, 255));
-        draw->AddText(ImVec2(gizmo.x + 25.0f, gizmo.y - 6.0f), IM_COL32(205, 110, 105, 255), "X");
-        draw->AddText(ImVec2(gizmo.x - 4.0f, gizmo.y - 34.0f), IM_COL32(115, 190, 135, 255), "Y");
-        draw->AddText(ImVec2(gizmo.x - 24.0f, gizmo.y + 12.0f), IM_COL32(125, 160, 220, 255), "Z");
+        const ImVec2 gizmo(origin.x+avail.x-48.0f, origin.y+48.0f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x+22,gizmo.y), IM_COL32(205,83,76,255), 2.5f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x,gizmo.y-22), IM_COL32(91,177,116,255), 2.5f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x-13,gizmo.y+13), IM_COL32(91,139,205,255), 2.5f);
+        draw->AddCircleFilled(gizmo, 3.0f, IM_COL32(220,220,225,255));
+        draw->AddText(ImVec2(gizmo.x+25,gizmo.y-6), IM_COL32(205,110,105,255), "X");
+        draw->AddText(ImVec2(gizmo.x-4,gizmo.y-34), IM_COL32(115,190,135,255), "Y");
+        draw->AddText(ImVec2(gizmo.x-24,gizmo.y+12), IM_COL32(125,160,220,255), "Z");
     }
     if (gShowOverlays) {
-        draw->AddText(ImVec2(origin.x + 12, origin.y + 10), IM_COL32(160, 166, 177, 255),
-                      "Viewport preview - interface only");
+        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "VIEWPORT  /  SCENE PREVIEW");
+        draw->AddText(ImVec2(origin.x+12,origin.y+29), IM_COL32(202,207,216,255), gObjects[gSelectedObject]);
         if (gShowStatistics)
-            draw->AddText(ImVec2(origin.x + 12, origin.y + 30), IM_COL32(190, 194, 202, 255),
-                          "Objects: 3 | Vertices: -- | Faces: --");
+            draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Objects: 3  |  Vertices: --  |  Faces: --");
     }
     ImGui::Dummy(avail);
-
     if (gShowViewportSidebar) {
-        ImGui::SetCursorScreenPos(ImVec2(origin.x + avail.x - 205.0f, origin.y + 8.0f));
-        ImGui::BeginChild("ViewportSidebar", ImVec2(195.0f, std::min(300.0f, avail.y - 16.0f)), true);
+        float sideHeight = std::max(100.0f, std::min(300.0f, avail.y-16.0f));
+        ImGui::SetCursorScreenPos(ImVec2(origin.x+avail.x-205.0f, origin.y+8.0f));
+        ImGui::BeginChild("ViewportSidebar", ImVec2(195.0f, sideHeight), true);
         ImGui::TextDisabled("VIEW SIDEBAR");
         ImGui::Separator();
         if (ImGui::BeginTabBar("ViewportSidebarTabs")) {
             if (ImGui::BeginTabItem("Item")) {
-                ImGui::Text("Transform");
-                float sidebarValue[3] = {0.0f, 0.0f, 0.0f};
+                ImGui::TextDisabled("TRANSFORM");
+                float sidebarValue[3] = {0.0f,0.0f,0.0f};
                 ImGui::DragFloat3("Location", sidebarValue, 0.1f);
                 ImGui::EndTabItem();
             }
@@ -436,26 +423,23 @@ void DrawViewport() {
         }
         ImGui::EndChild();
     }
-
     if (ImGui::BeginPopupContextWindow("ViewportContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
         if (ImGui::BeginMenu("Transform")) {
-            ImGui::MenuItem("Move", "G");
-            ImGui::MenuItem("Rotate", "R");
-            ImGui::MenuItem("Scale", "S");
+            ImGui::MenuItem("Move", "G"); ImGui::MenuItem("Rotate", "R"); ImGui::MenuItem("Scale", "S");
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("View")) {
-            if (ImGui::MenuItem("Perspective", nullptr, gViewMode == 0)) gViewMode = 0;
-            if (ImGui::MenuItem("Front", nullptr, gViewMode == 1)) gViewMode = 1;
-            if (ImGui::MenuItem("Side", nullptr, gViewMode == 2)) gViewMode = 2;
-            if (ImGui::MenuItem("Top", nullptr, gViewMode == 3)) gViewMode = 3;
+            if (ImGui::MenuItem("Perspective", nullptr, gViewMode==0)) gViewMode=0;
+            if (ImGui::MenuItem("Front", nullptr, gViewMode==1)) gViewMode=1;
+            if (ImGui::MenuItem("Side", nullptr, gViewMode==2)) gViewMode=2;
+            if (ImGui::MenuItem("Top", nullptr, gViewMode==3)) gViewMode=3;
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Shading")) {
-            if (ImGui::MenuItem("Solid", nullptr, gViewportShading == 0)) gViewportShading = 0;
-            if (ImGui::MenuItem("Material Preview", nullptr, gViewportShading == 1)) gViewportShading = 1;
-            if (ImGui::MenuItem("Rendered", nullptr, gViewportShading == 2)) gViewportShading = 2;
-            if (ImGui::MenuItem("Wireframe", nullptr, gViewportShading == 3)) gViewportShading = 3;
+            if (ImGui::MenuItem("Solid", nullptr, gViewportShading==0)) gViewportShading=0;
+            if (ImGui::MenuItem("Material Preview", nullptr, gViewportShading==1)) gViewportShading=1;
+            if (ImGui::MenuItem("Rendered", nullptr, gViewportShading==2)) gViewportShading=2;
+            if (ImGui::MenuItem("Wireframe", nullptr, gViewportShading==3)) gViewportShading=3;
             ImGui::EndMenu();
         }
         ImGui::Separator();
@@ -467,7 +451,6 @@ void DrawViewport() {
     }
     ImGui::End();
 }
-
 void DrawOutliner() {
     if (!gShowOutliner) return;
     ImGui::Begin("Outliner");
@@ -575,127 +558,103 @@ void DrawProperties() {
 void DrawTimeline() {
     if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
-    ImGui::BeginChild("TimelineControls", ImVec2(0, 32), false);
+    ImGui::BeginChild("TimelineControls", ImVec2(0, 34), false);
     if (ImGui::SmallButton("|<")) gFrame = 1;
     ImGui::SameLine();
-    if (ImGui::SmallButton("<")) gFrame = std::max(1, gFrame - 1);
+    if (ImGui::SmallButton("<")) gFrame = std::max(1, gFrame-1);
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f, 0.42f, 0.31f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    if (ImGui::SmallButton(gPlaying ? "||" : ">")) gPlaying = !gPlaying;
+    ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f,0.42f,0.31f,1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
+    if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) gPlaying = !gPlaying;
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::SmallButton(">")) gFrame = std::min(250, gFrame + 1);
+    if (ImGui::SmallButton(">")) gFrame = std::min(250, gFrame+1);
     ImGui::SameLine();
     if (ImGui::SmallButton(">|")) gFrame = 250;
     ImGui::SameLine();
-    ImGui::SetCursorPosX(std::max(210.0f, ImGui::GetWindowWidth() - 185.0f));
-    ImGui::TextDisabled("CURRENT FRAME");
+    ImGui::TextDisabled("FRAME");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(76.0f);
     ImGui::InputInt("##CurrentFrame", &gFrame, 1, 10);
     gFrame = std::max(1, std::min(250, gFrame));
+    ImGui::SameLine();
+    ImGui::TextDisabled("/ 250");
     ImGui::EndChild();
-
     ImGui::Separator();
-    ImGui::BeginChild("TimelineTracks", ImVec2(0, 0), false);
-    const float labelWidth = 122.0f;
-    const float rulerHeight = 30.0f;
-    const float rowHeight = 27.0f;
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    ImVec2 contentStart = ImGui::GetCursorScreenPos();
-    float fullWidth = ImGui::GetContentRegionAvail().x;
-    float trackWidth = std::max(80.0f, fullWidth - labelWidth);
-    ImVec2 trackStart(contentStart.x + labelWidth, contentStart.y);
-
-    draw->AddRectFilled(contentStart, ImVec2(contentStart.x + fullWidth, contentStart.y + rulerHeight),
-                        IM_COL32(29, 32, 38, 255));
-    draw->AddText(ImVec2(contentStart.x + 8.0f, contentStart.y + 8.0f),
-                  IM_COL32(151, 158, 170, 255), "CHANNELS");
-    draw->AddLine(trackStart, ImVec2(trackStart.x + trackWidth, trackStart.y),
-                  IM_COL32(89, 96, 109, 255), 1.0f);
-    for (int frame = 0; frame <= 250; frame += 5) {
-        float x = trackStart.x + trackWidth * (static_cast<float>(frame) / 250.0f);
-        bool major = frame % 25 == 0;
-        draw->AddLine(ImVec2(x, trackStart.y + (major ? 8.0f : 15.0f)),
-                      ImVec2(x, trackStart.y + rulerHeight),
-                      major ? IM_COL32(112, 120, 134, 220) : IM_COL32(76, 83, 96, 150), 1.0f);
-        if (major) {
-            char frameLabel[16];
-            std::snprintf(frameLabel, sizeof(frameLabel), "%d", frame);
-            draw->AddText(ImVec2(x + 3.0f, trackStart.y + 2.0f),
-                          IM_COL32(170, 177, 189, 255), frameLabel);
+    ImGui::BeginChild("TimelineTracks", ImVec2(0,0), false);
+    const float labelWidth=122.0f, rulerHeight=30.0f, rowHeight=27.0f;
+    ImDrawList* draw=ImGui::GetWindowDrawList();
+    ImVec2 start=ImGui::GetCursorScreenPos();
+    float fullWidth=std::max(100.0f,ImGui::GetContentRegionAvail().x);
+    float trackWidth=std::max(80.0f,fullWidth-labelWidth);
+    ImVec2 trackStart(start.x+labelWidth,start.y);
+    draw->AddRectFilled(start,ImVec2(start.x+fullWidth,start.y+rulerHeight),IM_COL32(29,32,38,255));
+    draw->AddText(ImVec2(start.x+8,start.y+8),IM_COL32(151,158,170,255),"CHANNELS");
+    for(int frame=0;frame<=250;frame+=5){
+        float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
+        bool major=frame%25==0;
+        draw->AddLine(ImVec2(x,start.y+(major?8.0f:16.0f)),ImVec2(x,start.y+rulerHeight),
+                      major?IM_COL32(112,120,134,220):IM_COL32(76,83,96,150));
+        if(major){char label[16];std::snprintf(label,sizeof(label),"%d",frame);
+            draw->AddText(ImVec2(x+3,start.y+2),IM_COL32(170,177,189,255),label);}
+    }
+    const char* channels[]={"Camera","Cube","Light"};
+    const ImU32 fills[]={IM_COL32(229,166,75,255),IM_COL32(110,171,207,255),IM_COL32(126,177,137,255)};
+    const float keyFrames[]={20,80,140,200};
+    for(int row=0;row<3;++row){
+        float y=start.y+rulerHeight+row*rowHeight;
+        draw->AddRectFilled(ImVec2(start.x,y),ImVec2(start.x+fullWidth,y+rowHeight),
+            row%2?IM_COL32(34,38,45,255):IM_COL32(39,43,51,255));
+        draw->AddText(ImVec2(start.x+9,y+7),IM_COL32(205,210,219,255),channels[row]);
+        draw->AddLine(ImVec2(trackStart.x,y),ImVec2(trackStart.x,y+rowHeight),IM_COL32(65,71,82,150));
+        for(int frame=0;frame<=250;frame+=25){
+            float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
+            draw->AddLine(ImVec2(x,y),ImVec2(x,y+rowHeight),IM_COL32(67,73,84,115));
+        }
+        for(int key=0;key<4;++key){
+            float x=trackStart.x+trackWidth*(keyFrames[key]/250.0f);
+            ImVec2 c(x,y+rowHeight*0.5f);float r=5.7f;
+            draw->AddQuadFilled(ImVec2(c.x,c.y-r),ImVec2(c.x+r,c.y),ImVec2(c.x,c.y+r),ImVec2(c.x-r,c.y),fills[row]);
+            draw->AddQuad(ImVec2(c.x,c.y-r),ImVec2(c.x+r,c.y),ImVec2(c.x,c.y+r),ImVec2(c.x-r,c.y),IM_COL32(255,225,170,255),1.0f);
         }
     }
-
-    const char* channels[] = {"Camera", "Cube", "Light"};
-    const ImU32 keyFill = IM_COL32(229, 166, 75, 255);
-    const ImU32 keyOutline = IM_COL32(255, 220, 158, 255);
-    const float keyFrames[] = {20.0f, 80.0f, 140.0f, 200.0f};
-    for (int row = 0; row < 3; ++row) {
-        float y = trackStart.y + rulerHeight + row * rowHeight;
-        ImU32 rowBg = row % 2 == 0 ? IM_COL32(39, 43, 51, 255) : IM_COL32(34, 38, 45, 255);
-        draw->AddRectFilled(ImVec2(contentStart.x, y),
-                            ImVec2(contentStart.x + fullWidth, y + rowHeight), rowBg);
-        draw->AddText(ImVec2(contentStart.x + 9.0f, y + 7.0f),
-                      IM_COL32(205, 210, 219, 255), channels[row]);
-        draw->AddLine(ImVec2(trackStart.x, y), ImVec2(trackStart.x, y + rowHeight),
-                      IM_COL32(65, 71, 82, 150));
-        for (int frame = 0; frame <= 250; frame += 25) {
-            float x = trackStart.x + trackWidth * (static_cast<float>(frame) / 250.0f);
-            draw->AddLine(ImVec2(x, y), ImVec2(x, y + rowHeight),
-                          IM_COL32(67, 73, 84, 115));
-        }
-        for (int key = 0; key < 4; ++key) {
-            float x = trackStart.x + trackWidth * (keyFrames[key] / 250.0f);
-            ImVec2 center(x, y + rowHeight * 0.5f);
-            float radius = 5.7f;
-            ImVec2 top(center.x, center.y - radius);
-            ImVec2 right(center.x + radius, center.y);
-            ImVec2 bottom(center.x, center.y + radius);
-            ImVec2 left(center.x - radius, center.y);
-            draw->AddQuadFilled(top, right, bottom, left, keyFill);
-            draw->AddQuad(top, right, bottom, left, keyOutline, 1.0f);
-        }
-    }
-
-    float playheadX = trackStart.x + trackWidth * (static_cast<float>(gFrame) / 250.0f);
-    float tracksBottom = trackStart.y + rulerHeight + 3.0f * rowHeight;
-    draw->AddLine(ImVec2(playheadX, trackStart.y), ImVec2(playheadX, tracksBottom),
-                  IM_COL32(238, 91, 75, 255), 2.0f);
-    draw->AddTriangleFilled(ImVec2(playheadX - 5.0f, trackStart.y + 1.0f),
-                            ImVec2(playheadX + 5.0f, trackStart.y + 1.0f),
-                            ImVec2(playheadX, trackStart.y + 8.0f),
-                            IM_COL32(238, 91, 75, 255));
-    ImGui::Dummy(ImVec2(fullWidth, rulerHeight + 3.0f * rowHeight));
+    float headX=trackStart.x+trackWidth*(static_cast<float>(gFrame)/250.0f);
+    float bottom=start.y+rulerHeight+3.0f*rowHeight;
+    draw->AddLine(ImVec2(headX,start.y),ImVec2(headX,bottom),IM_COL32(238,91,75,255),2.0f);
+    draw->AddTriangleFilled(ImVec2(headX-5,start.y+1),ImVec2(headX+5,start.y+1),ImVec2(headX,start.y+8),IM_COL32(238,91,75,255));
+    ImGui::Dummy(ImVec2(fullWidth,rulerHeight+3.0f*rowHeight));
     ImGui::EndChild();
     ImGui::End();
 }
-
 void DrawAuxiliaryWindows() {
     if (gShowPreferences) {
-        ImGui::SetNextWindowSize(ImVec2(520, 420), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Preferences", &gShowPreferences)) {
+        ImGui::SetNextWindowSize(ImVec2(540,440),ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Preferences",&gShowPreferences)) {
+            ImGui::TextDisabled("APPLICATION SETTINGS");
+            ImGui::Separator();
             if (ImGui::BeginTabBar("PreferencesTabs")) {
                 if (ImGui::BeginTabItem("Interface")) {
-                    ImGui::TextDisabled("INTERFACE");
-                    ImGui::SliderFloat("UI Scale", &gUiScale, 0.75f, 1.5f, "%.2fx");
-                    const char* themes[] = {"Dark", "Darker", "High Contrast"};
-                    ImGui::Combo("Theme", &gThemeChoice, themes, 3);
-                    ImGui::Checkbox("Show tool hints", &gShowOverlays);
+                    ImGui::TextDisabled("APPEARANCE");
+                    ImGui::SliderFloat("UI Scale",&gUiScale,0.75f,1.5f,"%.2fx");
+                    const char* themes[]={"Dark","Darker","High Contrast"};
+                    ImGui::Combo("Theme",&gThemeChoice,themes,3);
+                    ImGui::ColorEdit4("Accent Color",gUiAccentColor);
+                    ImGui::Checkbox("Show tool hints",&gShowOverlays);
                     ImGui::EndTabItem();
                 }
                 if (ImGui::BeginTabItem("Editing")) {
-                    ImGui::TextDisabled("EDITOR BEHAVIOR");
-                    ImGui::Checkbox("Show grid", &gShowGrid);
-                    ImGui::Checkbox("Show axes", &gShowAxes);
-                    ImGui::Checkbox("Show statistics", &gShowStatistics);
+                    ImGui::TextDisabled("VIEWPORT DEFAULTS");
+                    ImGui::Checkbox("Show grid",&gShowGrid);
+                    ImGui::Checkbox("Show axes",&gShowAxes);
+                    ImGui::Checkbox("Show statistics",&gShowStatistics);
                     ImGui::EndTabItem();
                 }
                 if (ImGui::BeginTabItem("System")) {
-                    ImGui::TextDisabled("SYSTEM INFORMATION");
-                    ImGui::Text("Renderer: OpenGL");
-                    ImGui::Text("UI: Dear ImGui");
-                    ImGui::TextDisabled("Performance options will be configured here.");
+                    ImGui::TextDisabled("APPLICATION");
+                    ImGui::BulletText("Renderer: OpenGL");
+                    ImGui::BulletText("Interface: Dear ImGui");
+                    ImGui::BulletText("Language: C++");
+                    ImGui::Separator();
+                    ImGui::TextDisabled("Advanced performance options will appear here.");
                     ImGui::EndTabItem();
                 }
                 ImGui::EndTabBar();
@@ -703,107 +662,104 @@ void DrawAuxiliaryWindows() {
         }
         ImGui::End();
     }
-
     if (gShowNewProject || gShowOpenProject || gShowSaveProject) {
-        const char* title = gShowNewProject ? "New Project" : gShowOpenProject ? "Open Project" : "Save Project";
-        ImGui::SetNextWindowSize(ImVec2(460, 300), ImGuiCond_FirstUseEver);
+        const char* title=gShowNewProject?"New Project":gShowOpenProject?"Open Project":"Save Project";
+        ImGui::SetNextWindowSize(ImVec2(470,340),ImGuiCond_FirstUseEver);
         if (ImGui::Begin(title)) {
-            ImGui::TextDisabled("PROJECT FILES");
+            ImGui::TextDisabled("PROJECT SETUP");
             ImGui::Separator();
             ImGui::Text("Project name");
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputText("##ProjectName", gProjectName, sizeof(gProjectName));
-            ImGui::Spacing();
-            ImGui::Text("Location");
+            ImGui::InputText("##ProjectName",gProjectName,sizeof(gProjectName));
+            ImGui::Text("Project location");
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputText("##ProjectDirectory", gProjectDirectory, sizeof(gProjectDirectory));
+            ImGui::InputText("##ProjectDirectory",gProjectDirectory,sizeof(gProjectDirectory));
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputTextWithHint("##FileFilter", "Filter projects...", gFileFilter, sizeof(gFileFilter));
-            ImGui::BeginChild("ProjectBrowserMock", ImVec2(0, 142), true);
+            ImGui::InputTextWithHint("##FileFilter","Filter project list...",gFileFilter,sizeof(gFileFilter));
+            ImGui::BeginChild("ProjectBrowserMock",ImVec2(0,145),true);
             ImGui::TextDisabled("RECENT PROJECTS");
-            const char* recentProjects[] = {"Untitled Project.nwproj", "Minecraft Animation.nwproj", "Character Test.nwproj", "Blockout Scene.nwproj"};
-            for (int i = 0; i < 4; ++i) {
-                if (gFileFilter[0] == '\0' || std::string(recentProjects[i]).find(gFileFilter) != std::string::npos) {
-                    if (ImGui::Selectable(recentProjects[i], gSelectedRecentProject == i))
-                        gSelectedRecentProject = i;
-                }
+            ImGui::Separator();
+            const char* recent[]={"Untitled Project.nwproj","Minecraft Animation.nwproj","Character Test.nwproj","Blockout Scene.nwproj"};
+            for(int i=0;i<4;++i){
+                if(gFileFilter[0]=='\0'||std::string(recent[i]).find(gFileFilter)!=std::string::npos)
+                    if(ImGui::Selectable(recent[i],gSelectedRecentProject==i))gSelectedRecentProject=i;
             }
             ImGui::EndChild();
-            ImGui::TextDisabled("File type: nwras imator project (*.nwproj)");
-            ImGui::Spacing();
-            if (ImGui::Button(gShowOpenProject ? "Open" : gShowSaveProject ? "Save" : "Create"))
-                gShowNewProject = gShowOpenProject = gShowSaveProject = false;
+            ImGui::TextDisabled("nwras imator project  (*.nwproj)");
+            ImGui::Separator();
+            if(ImGui::Button(gShowOpenProject?"Open":gShowSaveProject?"Save":"Create",ImVec2(105,0)))
+                gShowNewProject=gShowOpenProject=gShowSaveProject=false;
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-                gShowNewProject = gShowOpenProject = gShowSaveProject = false;
+            if(ImGui::Button("Cancel",ImVec2(90,0)))
+                gShowNewProject=gShowOpenProject=gShowSaveProject=false;
         }
         ImGui::End();
     }
-
     if (gShowAbout) {
-        ImGui::SetNextWindowSize(ImVec2(360, 230), ImGuiCond_Always);
-        if (ImGui::Begin("About nwras imator", &gShowAbout)) {
+        ImGui::SetNextWindowSize(ImVec2(380,250),ImGuiCond_Always);
+        if (ImGui::Begin("About nwras imator",&gShowAbout)) {
             ImGui::Spacing();
-            ImGui::TextColored(kAccent, "NW");
+            ImGui::TextColored(kAccent,"NW");
             ImGui::SameLine();
             ImGui::Text("nwras imator");
             ImGui::Separator();
-            ImGui::TextWrapped("A dedicated workspace for creating Minecraft animations.");
-            ImGui::TextDisabled("Interface preview build");
+            ImGui::TextWrapped("A focused workspace for planning and creating Minecraft animation projects.");
             ImGui::Spacing();
-            ImGui::TextDisabled("Built with C++, GLFW, OpenGL and Dear ImGui.");
+            ImGui::TextDisabled("INTERFACE PREVIEW BUILD");
+            ImGui::Separator();
+            ImGui::TextDisabled("C++  |  GLFW  |  OpenGL  |  Dear ImGui");
             ImGui::Spacing();
-            if (ImGui::Button("Close")) gShowAbout = false;
+            if(ImGui::Button("Close",ImVec2(90,0)))gShowAbout=false;
         }
         ImGui::End();
     }
 }
-
 void DrawHelpWindows() {
     if (gShowShortcuts) {
-        ImGui::SetNextWindowSize(ImVec2(470, 390), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Keyboard Shortcuts", &gShowShortcuts)) {
-            ImGui::TextDisabled("GENERAL SHORTCUTS");
+        ImGui::SetNextWindowSize(ImVec2(490,410),ImGuiCond_FirstUseEver);
+        if(ImGui::Begin("Keyboard Shortcuts",&gShowShortcuts)){
+            ImGui::TextDisabled("KEYBOARD REFERENCE");
             ImGui::Separator();
-            if (ImGui::BeginTable("ShortcutTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
-                ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthStretch);
-                ImGui::TableSetupColumn("Shortcut", ImGuiTableColumnFlags_WidthFixed, 145.0f);
+            if(ImGui::BeginTable("ShortcutTable",2,ImGuiTableFlags_RowBg|ImGuiTableFlags_BordersInnerH|ImGuiTableFlags_SizingStretchProp)){
+                ImGui::TableSetupColumn("Action",ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn("Shortcut",ImGuiTableColumnFlags_WidthFixed,150.0f);
                 ImGui::TableHeadersRow();
-                const char* actions[] = {"New Project", "Open Project", "Save Project", "Undo", "Redo", "Search Commands", "Rename", "Play / Pause", "Frame Selected", "Toggle Perspective"};
-                const char* keys[] = {"Ctrl + N", "Ctrl + O", "Ctrl + S", "Ctrl + Z", "Ctrl + Shift + Z", "F3", "F2", "Space", "Numpad .", "Numpad 5"};
-                for (int i = 0; i < 10; ++i) {
+                const char* actions[]={"New Project","Open Project","Save Project","Undo","Redo","Search Commands","Rename","Play / Pause","Frame Selected","Toggle Perspective"};
+                const char* keys[]={"Ctrl + N","Ctrl + O","Ctrl + S","Ctrl + Z","Ctrl + Shift + Z","F3","F2","Space","Numpad .","Numpad 5"};
+                for(int i=0;i<10;++i){
                     ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(actions[i]);
-                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", keys[i]);
+                    ImGui::TableSetColumnIndex(0);ImGui::TextUnformatted(actions[i]);
+                    ImGui::TableSetColumnIndex(1);ImGui::TextDisabled("%s",keys[i]);
                 }
                 ImGui::EndTable();
             }
             ImGui::Spacing();
-            ImGui::TextDisabled("Shortcut reference preview. Key bindings are not active yet.");
+            ImGui::TextDisabled("Reference only — keyboard bindings are not active yet.");
         }
         ImGui::End();
     }
-
-    if (gShowCommandSearch) {
-        ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Search Commands", &gShowCommandSearch)) {
-            ImGui::TextDisabled("COMMAND SEARCH");
+    if(gShowCommandSearch){
+        ImGui::SetNextWindowSize(ImVec2(440,320),ImGuiCond_FirstUseEver);
+        if(ImGui::Begin("Search Commands",&gShowCommandSearch)){
+            ImGui::TextDisabled("FIND AN EDITOR OR COMMAND");
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputTextWithHint("##CommandSearch", "Search menus and commands...", gCommandSearch, sizeof(gCommandSearch));
+            ImGui::InputTextWithHint("##CommandSearch","Type to filter the command list...",gCommandSearch,sizeof(gCommandSearch));
             ImGui::Separator();
-            ImGui::TextDisabled("SUGGESTED COMMANDS");
-            const char* commands[] = {"Select Tool", "Move Tool", "Rotate Tool", "Scale Tool", "Toggle Grid", "Toggle Overlays", "Open Preferences", "Show Keyboard Shortcuts"};
-            for (int i = 0; i < 8; ++i) {
-                if (gCommandSearch[0] == '\0' || std::string(commands[i]).find(gCommandSearch) != std::string::npos)
-                    ImGui::Selectable(commands[i], false);
+            const char* commands[]={"Select Tool","Move Tool","Rotate Tool","Scale Tool","Toggle Grid","Toggle Overlays","Open Preferences","Show Keyboard Shortcuts"};
+            int shown=0;
+            for(int i=0;i<8;++i){
+                if(gCommandSearch[0]=='\0'||std::string(commands[i]).find(gCommandSearch)!=std::string::npos){
+                    if(ImGui::Selectable(commands[i],false,0,ImVec2(0,26))) {}
+                    ++shown;
+                }
             }
-            ImGui::TextDisabled("Search preview only; commands are not executed.");
+            if(shown==0)ImGui::TextDisabled("No matching commands.");
+            ImGui::Separator();
+            ImGui::TextDisabled("Command search is a visual preview.");
         }
         ImGui::End();
     }
 }
-
-
 void DrawRemainingPanels() {
     if (gShowAnimationEditors) {
         ImGui::SetNextWindowSize(ImVec2(720, 360), ImGuiCond_FirstUseEver);
@@ -1022,46 +978,66 @@ void DrawRemainingPanels() {
 
 
 void DrawInterfaceFinishing() {
-    if (gShowNotifications) {
-        ImGui::SetNextWindowSize(ImVec2(390, 250), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Notifications", &gShowNotifications)) {
-            ImGui::TextDisabled("RECENT MESSAGES");
+    if(gShowNotifications){
+        ImGui::SetNextWindowSize(ImVec2(400,270),ImGuiCond_FirstUseEver);
+        if(ImGui::Begin("Notifications",&gShowNotifications)){
+            ImGui::TextDisabled("ACTIVITY CENTER");
             ImGui::Separator();
-            ImGui::TextColored(ImVec4(0.45f, 0.78f, 0.58f, 1.0f), "Interface");
-            ImGui::TextWrapped("Workspace interface preview is ready.");
+            ImGui::TextColored(ImVec4(0.45f,0.78f,0.58f,1.0f),"READY");
+            ImGui::TextWrapped("The interface workspace is ready for further development.");
             ImGui::Spacing();
-            ImGui::TextColored(ImVec4(0.88f, 0.68f, 0.34f, 1.0f), "Reminder");
-            ImGui::TextWrapped("Project operations and animation editing are visual previews only.");
+            ImGui::TextColored(ImVec4(0.88f,0.68f,0.34f,1.0f),"PREVIEW MODE");
+            ImGui::TextWrapped("Project operations, rendering and animation editing are not implemented yet.");
             ImGui::Spacing();
+            ImGui::Separator();
             ImGui::TextDisabled("No background tasks are running.");
-            if (ImGui::Button("Clear Preview Messages")) {}
+            if(ImGui::Button("Clear Preview Messages")) {}
         }
         ImGui::End();
     }
-
-    ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
-    if (gShowEditorReference) {
-        if (ImGui::Begin("Editor Type Reference", &gShowEditorReference)) {
+    if(gShowEditorReference){
+        ImGui::SetNextWindowSize(ImVec2(460,330),ImGuiCond_FirstUseEver);
+        if(ImGui::Begin("Editor Type Reference",&gShowEditorReference)){
             ImGui::TextDisabled("AVAILABLE EDITOR PANELS");
-            if (ImGui::BeginTable("EditorReferenceTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
-                ImGui::TableSetupColumn("Editor");
-                ImGui::TableSetupColumn("Purpose");
+            ImGui::Separator();
+            if(ImGui::BeginTable("EditorReferenceTable",2,ImGuiTableFlags_RowBg|ImGuiTableFlags_BordersInnerH|ImGuiTableFlags_SizingStretchProp)){
+                ImGui::TableSetupColumn("Editor",ImGuiTableColumnFlags_WidthFixed,145.0f);
+                ImGui::TableSetupColumn("Purpose",ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableHeadersRow();
-                const char* names[] = {"3D Viewport", "Timeline", "Dope Sheet", "Graph Editor", "NLA Editor", "Outliner", "Properties", "Image Editor", "Text Editor"};
-                const char* purposes[] = {"Scene preview", "Frame navigation", "Keyframe overview", "Animation curves", "Action tracks", "Scene hierarchy", "Object settings", "Image preview", "Text workspace"};
-                for (int i = 0; i < 9; ++i) {
+                const char* names[]={"3D Viewport","Timeline","Dope Sheet","Graph Editor","NLA Editor","Outliner","Properties","Image Editor","Text Editor"};
+                const char* purposes[]={"Scene preview","Frame navigation","Keyframe overview","Animation curves","Action tracks","Scene hierarchy","Object settings","Image preview","Text workspace"};
+                for(int i=0;i<9;++i){
                     ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(names[i]);
-                    ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(purposes[i]);
+                    ImGui::TableSetColumnIndex(0);ImGui::TextUnformatted(names[i]);
+                    ImGui::TableSetColumnIndex(1);ImGui::TextUnformatted(purposes[i]);
                 }
                 ImGui::EndTable();
             }
-            ImGui::TextDisabled("Editor switching is represented as interface reference only.");
+            ImGui::Spacing();
+            ImGui::TextDisabled("Editor descriptions are informational previews.");
         }
         ImGui::End();
     }
 }
-
+void DrawStatusBar() {
+    if(!gShowStatusBar)return;
+    ImGuiViewport* vp=ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x,vp->WorkPos.y+vp->WorkSize.y-25.0f));
+    ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x,25.0f));
+    ImGui::Begin("Status Bar",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoScrollbar);
+    ImGui::TextColored(kAccent,"NW");
+    ImGui::SameLine();
+    ImGui::TextDisabled("Ready");
+    ImGui::SameLine();
+    ImGui::TextDisabled("|  %s",gWorkspaces[gWorkspace]);
+    ImGui::SameLine();
+    ImGui::TextDisabled("|  %s",gObjects[gSelectedObject]);
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(std::max(220.0f,ImGui::GetWindowWidth()-150.0f));
+    ImGui::TextDisabled("FRAME  %03d / 250",gFrame);
+    ImGui::End();
+}
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
