@@ -16,6 +16,7 @@ constexpr ImVec4 kPanelDark(0.085f, 0.091f, 0.103f, 1.0f);
 constexpr ImVec4 kAccent(0.92f, 0.39f, 0.17f, 1.0f);
 
 int gTool = 0;
+int gPivot = 0;
 int gFrame = 1;
 int gSelectedObject = 0;
 int gWorkspace = 2;
@@ -56,6 +57,10 @@ char gCommandSearch[128] = "";
 int gThemeChoice = 0;
 float gUiScale = 1.0f;
 char gProjectName[128] = "Untitled Project";
+char gProjectDirectory[256] = "Projects/";
+char gFileFilter[96] = "";
+int gSelectedRecentProject = 0;
+bool gShowNotifications = false;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -232,6 +237,7 @@ void DrawTopBar() {
         if (ImGui::MenuItem("Animation Editors")) gShowAnimationEditors = !gShowAnimationEditors;
         if (ImGui::MenuItem("Color Picker")) gShowColorPicker = true;
         if (ImGui::MenuItem("Workspace Layouts")) gShowLayoutManager = true;
+        if (ImGui::MenuItem("Notifications")) gShowNotifications = true;
         ImGui::Separator();
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
@@ -284,7 +290,7 @@ void DrawToolbar() {
     ImGui::TextDisabled("PIVOT");
     const char* pivots[] = {"Median", "Cursor", "Individual"};
     ImGui::SetNextItemWidth(-1);
-    ImGui::Combo("##Pivot", &gTool, pivots, 3);
+    ImGui::Combo("##Pivot", &gPivot, pivots, 3);
     ImGui::End();
 }
 
@@ -603,13 +609,22 @@ void DrawAuxiliaryWindows() {
             ImGui::SetNextItemWidth(-1);
             ImGui::InputText("##ProjectName", gProjectName, sizeof(gProjectName));
             ImGui::Spacing();
-            ImGui::TextDisabled("File browser area");
-            ImGui::BeginChild("ProjectBrowserMock", ImVec2(0, 130), true);
-            ImGui::TextDisabled("Recent Projects");
-            ImGui::BulletText("Untitled Project");
-            ImGui::BulletText("Minecraft Animation");
-            ImGui::BulletText("Character Test");
+            ImGui::Text("Location");
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputText("##ProjectDirectory", gProjectDirectory, sizeof(gProjectDirectory));
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputTextWithHint("##FileFilter", "Filter projects...", gFileFilter, sizeof(gFileFilter));
+            ImGui::BeginChild("ProjectBrowserMock", ImVec2(0, 142), true);
+            ImGui::TextDisabled("RECENT PROJECTS");
+            const char* recentProjects[] = {"Untitled Project.nwproj", "Minecraft Animation.nwproj", "Character Test.nwproj", "Blockout Scene.nwproj"};
+            for (int i = 0; i < 4; ++i) {
+                if (gFileFilter[0] == '\\0' || std::string(recentProjects[i]).find(gFileFilter) != std::string::npos) {
+                    if (ImGui::Selectable(recentProjects[i], gSelectedRecentProject == i))
+                        gSelectedRecentProject = i;
+                }
+            }
             ImGui::EndChild();
+            ImGui::TextDisabled("File type: nwras imator project (*.nwproj)");
             ImGui::Spacing();
             if (ImGui::Button(gShowOpenProject ? "Open" : gShowSaveProject ? "Save" : "Create"))
                 gShowNewProject = gShowOpenProject = gShowSaveProject = false;
@@ -818,6 +833,49 @@ void DrawRemainingPanels() {
     }
 }
 
+
+void DrawInterfaceFinishing() {
+    if (gShowNotifications) {
+        ImGui::SetNextWindowSize(ImVec2(390, 250), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Notifications", &gShowNotifications)) {
+            ImGui::TextDisabled("RECENT MESSAGES");
+            ImGui::Separator();
+            ImGui::TextColored(ImVec4(0.45f, 0.78f, 0.58f, 1.0f), "Interface");
+            ImGui::TextWrapped("Workspace interface preview is ready.");
+            ImGui::Spacing();
+            ImGui::TextColored(ImVec4(0.88f, 0.68f, 0.34f, 1.0f), "Reminder");
+            ImGui::TextWrapped("Project operations and animation editing are visual previews only.");
+            ImGui::Spacing();
+            ImGui::TextDisabled("No background tasks are running.");
+            if (ImGui::Button("Clear Preview Messages")) {}
+        }
+        ImGui::End();
+    }
+
+    ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
+    static bool showEditorReference = false;
+    if (showEditorReference) {
+        if (ImGui::Begin("Editor Type Reference", &showEditorReference)) {
+            ImGui::TextDisabled("AVAILABLE EDITOR PANELS");
+            if (ImGui::BeginTable("EditorReferenceTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
+                ImGui::TableSetupColumn("Editor");
+                ImGui::TableSetupColumn("Purpose");
+                ImGui::TableHeadersRow();
+                const char* names[] = {"3D Viewport", "Timeline", "Dope Sheet", "Graph Editor", "NLA Editor", "Outliner", "Properties", "Image Editor", "Text Editor"};
+                const char* purposes[] = {"Scene preview", "Frame navigation", "Keyframe overview", "Animation curves", "Action tracks", "Scene hierarchy", "Object settings", "Image preview", "Text workspace"};
+                for (int i = 0; i < 9; ++i) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(names[i]);
+                    ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(purposes[i]);
+                }
+                ImGui::EndTable();
+            }
+            ImGui::TextDisabled("Editor switching is represented as interface reference only.");
+        }
+        ImGui::End();
+    }
+}
+
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -873,6 +931,7 @@ int main() {
         DrawAuxiliaryWindows();
         DrawHelpWindows();
         DrawRemainingPanels();
+        DrawInterfaceFinishing();
         DrawStatusBar();
 
         ImGui::Render();
