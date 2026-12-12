@@ -42,6 +42,15 @@ bool gShowOpenProject = false;
 bool gShowSaveProject = false;
 bool gShowShortcuts = false;
 bool gShowCommandSearch = false;
+
+bool gShowAnimationEditors = true;
+bool gShowColorPicker = false;
+bool gShowLayoutManager = false;
+bool gShowConfirmDialog = false;
+int gAnimationEditor = 0;
+int gLayoutPreset = 0;
+int gPendingAction = 0;
+float gUiAccentColor[4] = {0.92f, 0.39f, 0.17f, 1.0f};
 char gCommandSearch[128] = "";
 int gThemeChoice = 0;
 float gUiScale = 1.0f;
@@ -218,6 +227,10 @@ void DrawTopBar() {
         ImGui::MenuItem("Properties", nullptr, &gShowProperties);
         ImGui::MenuItem("Timeline", nullptr, &gShowTimeline);
         ImGui::MenuItem("Status Bar", nullptr, &gShowStatusBar);
+        ImGui::Separator();
+        if (ImGui::MenuItem("Animation Editors")) gShowAnimationEditors = !gShowAnimationEditors;
+        if (ImGui::MenuItem("Color Picker")) gShowColorPicker = true;
+        if (ImGui::MenuItem("Workspace Layouts")) gShowLayoutManager = true;
         ImGui::Separator();
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
@@ -669,6 +682,141 @@ void DrawHelpWindows() {
     }
 }
 
+
+void DrawRemainingPanels() {
+    if (gShowAnimationEditors) {
+        ImGui::SetNextWindowSize(ImVec2(720, 360), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Animation Editors", &gShowAnimationEditors)) {
+            const char* editors[] = {"Dope Sheet", "Graph Editor", "NLA Editor"};
+            ImGui::SetNextItemWidth(155.0f);
+            ImGui::Combo("Editor", &gAnimationEditor, editors, 3);
+            ImGui::SameLine();
+            ImGui::TextDisabled("ANIMATION WORKSPACE  |  UI PREVIEW");
+            ImGui::Separator();
+            if (gAnimationEditor == 0) {
+                ImGui::TextDisabled("DOPESHEET / KEYFRAME CHANNELS");
+                if (ImGui::BeginTable("DopeSheetTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Channel", ImGuiTableColumnFlags_WidthFixed, 155.0f);
+                    ImGui::TableSetupColumn("Keyframes", ImGuiTableColumnFlags_WidthStretch);
+                    ImGui::TableHeadersRow();
+                    const char* names[] = {"Camera", "Character", "  Location", "  Rotation", "  Scale", "Environment"};
+                    for (int row = 0; row < 6; ++row) {
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex(0);
+                        ImGui::TextUnformatted(names[row]);
+                        ImGui::TableSetColumnIndex(1);
+                        ImVec2 p = ImGui::GetCursorScreenPos();
+                        float w = ImGui::GetContentRegionAvail().x;
+                        ImDrawList* dl = ImGui::GetWindowDrawList();
+                        dl->AddRectFilled(p, ImVec2(p.x + w, p.y + 23.0f), IM_COL32(35, 39, 46, 255));
+                        for (int k = 0; k < 5; ++k) {
+                            float x = p.x + w * (0.08f + k * 0.19f);
+                            dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + 23.0f), IM_COL32(75, 81, 91, 110));
+                            if ((row + k) % 2 == 0)
+                                dl->AddDiamond(ImVec2(x, p.y + 11.0f), 5.0f, IM_COL32(232, 169, 75, 255));
+                        }
+                        ImGui::Dummy(ImVec2(w, 24.0f));
+                    }
+                    ImGui::EndTable();
+                }
+            } else if (gAnimationEditor == 1) {
+                ImGui::TextDisabled("F-CURVE VIEW");
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                ImVec2 a = ImGui::GetContentRegionAvail();
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                dl->AddRectFilled(p, ImVec2(p.x + a.x, p.y + a.y), IM_COL32(31, 35, 42, 255));
+                for (int i = 0; i <= 8; ++i) {
+                    float x = p.x + a.x * i / 8.0f;
+                    dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + a.y), IM_COL32(65, 71, 82, 130));
+                }
+                for (int i = 0; i <= 5; ++i) {
+                    float y = p.y + a.y * i / 5.0f;
+                    dl->AddLine(ImVec2(p.x, y), ImVec2(p.x + a.x, y), IM_COL32(65, 71, 82, 130));
+                }
+                ImVec2 prev(p.x + a.x * 0.05f, p.y + a.y * 0.78f);
+                for (int i = 1; i <= 80; ++i) {
+                    float t = i / 80.0f;
+                    ImVec2 next(p.x + a.x * (0.05f + 0.9f * t),
+                                p.y + a.y * (0.78f - 0.58f * t + 0.12f * sinf(t * 6.28318f)));
+                    dl->AddLine(prev, next, IM_COL32(105, 177, 220, 255), 2.0f);
+                    prev = next;
+                }
+                ImGui::Dummy(a);
+            } else {
+                ImGui::TextDisabled("NONLINEAR ANIMATION TRACKS");
+                const char* tracks[] = {"Character Action", "Camera Movement", "Secondary Motion"};
+                for (int i = 0; i < 3; ++i) {
+                    ImGui::Text("%s", tracks[i]);
+                    ImGui::SameLine(175.0f);
+                    ImVec2 p = ImGui::GetCursorScreenPos();
+                    float w = ImGui::GetContentRegionAvail().x;
+                    ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + w * (0.48f + i * 0.12f), p.y + 21.0f),
+                                                               IM_COL32(73, 103, 133, 255), 3.0f);
+                    ImGui::Dummy(ImVec2(w, 24.0f));
+                }
+            }
+            ImGui::Separator();
+            ImGui::TextDisabled("Illustrative editor layout only. Keyframes and curves are not editable yet.");
+        }
+        ImGui::End();
+    }
+
+    if (gShowColorPicker) {
+        ImGui::SetNextWindowSize(ImVec2(350, 390), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Color Picker", &gShowColorPicker)) {
+            ImGui::TextDisabled("INTERFACE ACCENT COLOR");
+            ImGui::ColorPicker4("##AccentColor", gUiAccentColor, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_AlphaBar);
+            ImGui::Separator();
+            ImGui::TextDisabled("Preview");
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(gUiAccentColor[0], gUiAccentColor[1], gUiAccentColor[2], gUiAccentColor[3]));
+            ImGui::Button("Accent Preview", ImVec2(-1, 30));
+            ImGui::PopStyleColor();
+            if (ImGui::Button("Close")) gShowColorPicker = false;
+        }
+        ImGui::End();
+    }
+
+    if (gShowLayoutManager) {
+        ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Workspace Layouts", &gShowLayoutManager)) {
+            ImGui::TextDisabled("LAYOUT PRESETS");
+            const char* presets[] = {"Default", "Animation Focus", "Modeling Focus", "Compact"};
+            ImGui::SetNextItemWidth(-1);
+            ImGui::Combo("Preset", &gLayoutPreset, presets, 4);
+            ImGui::Separator();
+            ImGui::Text("Visible panels");
+            ImGui::Checkbox("Toolbar", &gShowToolbar);
+            ImGui::Checkbox("Outliner", &gShowOutliner);
+            ImGui::Checkbox("Properties", &gShowProperties);
+            ImGui::Checkbox("Timeline", &gShowTimeline);
+            ImGui::Checkbox("Status Bar", &gShowStatusBar);
+            ImGui::Separator();
+            ImGui::TextDisabled("Preset selection is a visual preference preview; layouts are not saved.");
+            if (ImGui::Button("Close")) gShowLayoutManager = false;
+        }
+        ImGui::End();
+    }
+
+    if (gShowConfirmDialog) {
+        ImGui::OpenPopup("Confirm Action");
+        gShowConfirmDialog = false;
+    }
+    if (ImGui::BeginPopupModal("Confirm Action", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextWrapped("This is a preview confirmation dialog. No project data will be changed.");
+        ImGui::Separator();
+        if (ImGui::Button("Confirm", ImVec2(110, 0))) {
+            gPendingAction = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(110, 0))) {
+            gPendingAction = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -723,6 +871,7 @@ int main() {
         DrawTimeline();
         DrawAuxiliaryWindows();
         DrawHelpWindows();
+        DrawRemainingPanels();
         DrawStatusBar();
 
         ImGui::Render();
