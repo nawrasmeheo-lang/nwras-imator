@@ -1020,37 +1020,22 @@ void DrawInterfaceFinishing() {
     }
 }
 void DrawStatusBar() {
-    if(!gShowStatusBar)return;
-    ImGuiViewport* vp=ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x,vp->WorkPos.y+vp->WorkSize.y-25.0f));
-    ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x,25.0f));
-    ImGui::Begin("Status Bar",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
-        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoScrollbar);
-    ImGui::TextColored(kAccent,"NW");
+    if (!gShowStatusBar) return;
+    ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - 25.0f));
+    ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, 25.0f));
+    ImGui::Begin("Status Bar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar);
+    ImGui::TextColored(kAccent, "NW");
     ImGui::SameLine();
     ImGui::TextDisabled("Ready");
     ImGui::SameLine();
-    ImGui::TextDisabled("|  %s",gWorkspaces[gWorkspace]);
+    ImGui::TextDisabled("|  %s", gWorkspaces[gWorkspace]);
     ImGui::SameLine();
-    ImGui::TextDisabled("|  %s",gObjects[gSelectedObject]);
+    ImGui::TextDisabled("|  %s", gObjects[gSelectedObject]);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(std::max(220.0f,ImGui::GetWindowWidth()-150.0f));
-    ImGui::TextDisabled("FRAME  %03d / 250",gFrame);
-    ImGui::End();
-}
-void DrawStatusBar() {
-    if (!gShowStatusBar) return;
-    ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - 23.0f));
-    ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, 23.0f));
-    ImGui::Begin("Status Bar", nullptr,
-        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImGui::TextDisabled("nwras imator");
-    ImGui::SameLine();
-    ImGui::TextDisabled("|  Ready");
-    ImGui::SameLine(ImGui::GetWindowWidth() - 110.0f);
-    ImGui::TextDisabled("%s  |  Frame %d / 250", gWorkspaces[gWorkspace], gFrame);
+    ImGui::SetCursorPosX(std::max(220.0f, ImGui::GetWindowWidth() - 150.0f));
+    ImGui::TextDisabled("FRAME  %03d / 250", gFrame);
     ImGui::End();
 }
 }
