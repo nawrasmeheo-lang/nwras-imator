@@ -288,7 +288,8 @@ void DrawTopBar() {
 void DrawToolbar() {
     if (!gShowToolbar) return;
     ImGui::Begin("Toolbar");
-    ImGui::TextDisabled("TOOLS");
+    ImGui::TextDisabled("ACTIVE WORKSPACE");
+    ImGui::Text("%s", gWorkspaces[gWorkspace]);
     ImGui::Separator();
     const char* toolSets[9][4] = {
         {"Select", "Move", "Rotate", "Scale"},
@@ -302,33 +303,31 @@ void DrawToolbar() {
         {"Select", "Connect", "Reroute", "Frame"}
     };
     const char* toolHints[] = {"Select elements in the active editor.", "Move the selected element or control.", "Rotate the selected element.", "Scale the selected element."};
+    ImGui::TextDisabled("TOOLS");
     for (int i = 0; i < 4; ++i) {
         ImGui::PushID(i);
-        if (ImGui::Selectable(toolSets[gWorkspace][i], gTool == i, 0, ImVec2(0, 34)))
-            gTool = i;
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", toolHints[i]);
+        bool selected = gTool == i;
+        ImVec4 buttonColor = selected ? ImVec4(gUiAccentColor[0], gUiAccentColor[1], gUiAccentColor[2], 0.30f) : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
+        ImGui::PushStyleColor(ImGuiCol_Header, buttonColor);
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(gUiAccentColor[0], gUiAccentColor[1], gUiAccentColor[2], 0.22f));
+        if (ImGui::Selectable(toolSets[gWorkspace][i], selected, 0, ImVec2(0, 32))) gTool = i;
+        ImGui::PopStyleColor(2);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", toolHints[i]);
         ImGui::PopID();
     }
     ImGui::Spacing();
     ImGui::Separator();
-    ImGui::TextDisabled("VIEW");
-    if (ImGui::SmallButton("Front")) gViewMode = 1;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look toward the scene from the front.");
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Side")) gViewMode = 2;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look toward the scene from the side.");
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Top")) gViewMode = 3;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look down on the scene from above.");
+    ImGui::TextDisabled("VIEW ORIENTATION");
+    if (ImGui::Button("Front", ImVec2(-1, 25))) gViewMode = 1;
+    if (ImGui::Button("Side", ImVec2(-1, 25))) gViewMode = 2;
+    if (ImGui::Button("Top", ImVec2(-1, 25))) gViewMode = 3;
     ImGui::Separator();
-    ImGui::TextDisabled("PIVOT");
-    const char* pivots[] = {"Median", "Cursor", "Individual"};
+    ImGui::TextDisabled("TRANSFORM PIVOT");
+    const char* pivots[] = {"Median Point", "3D Cursor", "Individual Origins"};
     ImGui::SetNextItemWidth(-1);
     ImGui::Combo("##Pivot", &gPivot, pivots, 3);
     ImGui::End();
 }
-
 void DrawViewport() {
     ImGui::Begin("3D Viewport");
     ImGui::BeginChild("ViewportHeader", ImVec2(0, 31), false);
@@ -471,8 +470,9 @@ void DrawViewport() {
 void DrawOutliner() {
     if (!gShowOutliner) return;
     ImGui::Begin("Outliner");
-    ImGui::TextDisabled("SCENE COLLECTION");
+    ImGui::TextDisabled("SCENE HIERARCHY");
     ImGui::SameLine();
+    ImGui::SetCursorPosX(std::max(100.0f, ImGui::GetWindowWidth() - 65.0f));
     if (ImGui::SmallButton("+")) {}
     ImGui::SameLine();
     if (ImGui::SmallButton("...")) ImGui::OpenPopup("OutlinerOptions");
@@ -482,47 +482,78 @@ void DrawOutliner() {
     }
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##OutlinerFilter", "Search objects...", gOutlinerFilter, sizeof(gOutlinerFilter));
+    ImGui::Spacing();
+    ImGui::TextDisabled("COLLECTIONS");
     ImGui::Separator();
     if (ImGui::TreeNodeEx("Scene Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
         if (ImGui::TreeNodeEx("Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
+            const char* icons[] = {"[CAM]", "[MESH]", "[LGT]"};
+            const char* types[] = {"Camera", "Mesh", "Light"};
             for (int i = 0; i < 3; ++i) {
                 ImGui::PushID(i);
-                if (ImGui::Selectable(gObjects[i], gSelectedObject == i))
-                    gSelectedObject = i;
+                char searchText[96];
+                std::snprintf(searchText, sizeof(searchText), "%s %s", types[i], gObjects[i]);
+                bool visible = gOutlinerFilter[0] == '\0' ||
+                    std::strstr(searchText, gOutlinerFilter) != nullptr;
+                if (visible) {
+                    ImGui::Indent(8.0f);
+                    ImGui::PushStyleColor(ImGuiCol_Text, i == 1 ? ImVec4(0.45f,0.72f,0.92f,1.0f) :
+                                                               i == 0 ? ImVec4(0.92f,0.66f,0.36f,1.0f) : ImVec4(0.55f,0.78f,0.58f,1.0f));
+                    ImGui::TextUnformatted(icons[i]);
+                    ImGui::PopStyleColor();
+                    ImGui::SameLine();
+                    if (ImGui::Selectable(gObjects[i], gSelectedObject == i, 0, ImVec2(0, 25)))
+                        gSelectedObject = i;
+                    ImGui::Unindent(8.0f);
+                }
                 ImGui::PopID();
             }
             ImGui::TreePop();
         }
         ImGui::TreePop();
     }
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 5.0f);
+    ImGui::Separator();
+    ImGui::TextDisabled("3 OBJECTS  |  1 COLLECTION");
     ImGui::End();
 }
-
 void DrawProperties() {
     if (!gShowProperties) return;
     ImGui::Begin("Properties");
+    ImGui::TextDisabled("ACTIVE OBJECT");
+    ImGui::Text("%s", gObjects[gSelectedObject]);
+    ImGui::Separator();
     if (ImGui::BeginTabBar("PropertyTabs")) {
         if (ImGui::BeginTabItem("Item")) {
             ImGui::TextDisabled(gWorkspace == 4 ? "MATERIAL SETTINGS" : gWorkspace == 7 ? "OUTPUT SETTINGS" : gWorkspace == 8 ? "COMPOSITOR SETTINGS" : "TRANSFORM");
             ImGui::Separator();
-            ImGui::Text(gWorkspace == 3 ? "UV Position" : "Location");
-            float location[3] = { 0.0f, 0.0f, 0.0f };
-            ImGui::DragFloat3("##Location", location, 0.1f);
-            ImGui::Text("Rotation");
-            float rotation[3] = { 0.0f, 0.0f, 0.0f };
-            ImGui::DragFloat3("##Rotation", rotation, 1.0f);
-            ImGui::Text("Scale");
-            float scale[3] = { 1.0f, 1.0f, 1.0f };
-            ImGui::DragFloat3("##Scale", scale, 0.01f);
+            if (ImGui::CollapsingHeader("Location", ImGuiTreeNodeFlags_DefaultOpen)) {
+                float location[3] = {0.0f, 0.0f, 0.0f};
+                ImGui::DragFloat3("##Location", location, 0.1f, 0.0f, 0.0f, "%.3f");
+            }
+            if (ImGui::CollapsingHeader("Rotation", ImGuiTreeNodeFlags_DefaultOpen)) {
+                float rotation[3] = {0.0f, 0.0f, 0.0f};
+                ImGui::DragFloat3("##Rotation", rotation, 1.0f, 0.0f, 0.0f, "%.1f°");
+            }
+            if (ImGui::CollapsingHeader("Scale", ImGuiTreeNodeFlags_DefaultOpen)) {
+                float scale[3] = {1.0f, 1.0f, 1.0f};
+                ImGui::DragFloat3("##Scale", scale, 0.01f, 0.0f, 0.0f, "%.3f");
+            }
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Tool")) {
             ImGui::TextDisabled("ACTIVE TOOL");
             ImGui::Separator();
             ImGui::TextUnformatted(gTools[gTool]);
+            ImGui::Spacing();
+            ImGui::TextDisabled("TOOL CONTEXT");
+            ImGui::BulletText("Workspace: %s", gWorkspaces[gWorkspace]);
+            ImGui::BulletText("Mode: %s", gWorkspaceModes[gWorkspace]);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("View")) {
+            ImGui::TextDisabled("VIEWPORT OVERLAYS");
+            ImGui::Separator();
             ImGui::Checkbox("Show Grid", &gShowGrid);
             ImGui::Checkbox("Show Axes", &gShowAxes);
             ImGui::Checkbox("Show Overlays", &gShowOverlays);
@@ -540,7 +571,6 @@ void DrawProperties() {
     }
     ImGui::End();
 }
-
 void DrawTimeline() {
     if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
