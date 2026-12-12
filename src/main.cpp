@@ -28,6 +28,10 @@ bool gShowTimeline = true;
 bool gShowStatusBar = true;
 bool gShowOverlays = true;
 bool gShowStatistics = false;
+bool gShowViewportSidebar = false;
+bool gShowGizmo = true;
+bool gShowFloor = true;
+bool gShowCursor = true;
 int gViewMode = 0;
 int gViewportShading = 0;
 char gOutlinerFilter[96] = "";
@@ -272,18 +276,34 @@ void DrawToolbar() {
 
 void DrawViewport() {
     ImGui::Begin("3D Viewport");
-    ImGui::BeginChild("ViewportHeader", ImVec2(0, 27), false);
+    ImGui::BeginChild("ViewportHeader", ImVec2(0, 31), false);
     ImGui::TextDisabled(gWorkspaceModes[gWorkspace]);
     ImGui::SameLine();
     ImGui::TextDisabled("|");
     ImGui::SameLine();
     const char* viewModes[] = {"User Perspective", "Front Orthographic", "Side Orthographic", "Top Orthographic"};
-    ImGui::SetNextItemWidth(155.0f);
+    ImGui::SetNextItemWidth(145.0f);
     ImGui::Combo("##ViewMode", &gViewMode, viewModes, 4);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 125.0f);
+    if (ImGui::SmallButton("Frame")) {}
+    ImGui::SameLine();
+    if (ImGui::SmallButton(gShowGizmo ? "Gizmo On" : "Gizmo Off")) gShowGizmo = !gShowGizmo;
+    ImGui::SameLine();
+    if (ImGui::SmallButton(gShowViewportSidebar ? "Sidebar On" : "Sidebar")) gShowViewportSidebar = !gShowViewportSidebar;
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Overlays")) ImGui::OpenPopup("ViewportOverlays");
+    if (ImGui::BeginPopup("ViewportOverlays")) {
+        ImGui::MenuItem("Grid", nullptr, &gShowGrid);
+        ImGui::MenuItem("Axes", nullptr, &gShowAxes);
+        ImGui::MenuItem("Floor", nullptr, &gShowFloor);
+        ImGui::MenuItem("3D Cursor", nullptr, &gShowCursor);
+        ImGui::MenuItem("Statistics", nullptr, &gShowStatistics);
+        ImGui::MenuItem("All Overlays", nullptr, &gShowOverlays);
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine();
     const char* shadingModes[] = {"Solid", "Material", "Rendered", "Wireframe"};
-    ImGui::SetNextItemWidth(105.0f);
+    ImGui::SetNextItemWidth(100.0f);
     ImGui::Combo("##Shading", &gViewportShading, shadingModes, 4);
     ImGui::EndChild();
 
@@ -293,7 +313,7 @@ void DrawViewport() {
     draw->AddRectFilled(origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
                         IM_COL32(32, 35, 42, 255));
 
-    if (gShowGrid) {
+    if (gShowGrid && gShowFloor) {
         const float cx = origin.x + avail.x * 0.50f;
         const float cy = origin.y + avail.y * 0.61f;
         const float span = std::max(80.0f, std::min(avail.x, avail.y) * 0.62f);
@@ -312,6 +332,18 @@ void DrawViewport() {
                           IM_COL32(91, 177, 116, 255), 2.0f);
             draw->AddCircleFilled(ImVec2(cx, cy), 3.0f, IM_COL32(225, 225, 230, 255));
         }
+        if (gShowCursor)
+            draw->AddCircle(ImVec2(cx + 34.0f, cy - 25.0f), 7.0f, IM_COL32(220, 220, 225, 230), 16, 1.5f);
+    }
+    if (gShowGizmo) {
+        const ImVec2 gizmo(origin.x + avail.x - 48.0f, origin.y + 48.0f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x + 22.0f, gizmo.y), IM_COL32(205, 83, 76, 255), 2.5f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x, gizmo.y - 22.0f), IM_COL32(91, 177, 116, 255), 2.5f);
+        draw->AddLine(gizmo, ImVec2(gizmo.x - 13.0f, gizmo.y + 13.0f), IM_COL32(91, 139, 205, 255), 2.5f);
+        draw->AddCircleFilled(gizmo, 3.0f, IM_COL32(220, 220, 225, 255));
+        draw->AddText(ImVec2(gizmo.x + 25.0f, gizmo.y - 6.0f), IM_COL32(205, 110, 105, 255), "X");
+        draw->AddText(ImVec2(gizmo.x - 4.0f, gizmo.y - 34.0f), IM_COL32(115, 190, 135, 255), "Y");
+        draw->AddText(ImVec2(gizmo.x - 24.0f, gizmo.y + 12.0f), IM_COL32(125, 160, 220, 255), "Z");
     }
     if (gShowOverlays) {
         draw->AddText(ImVec2(origin.x + 12, origin.y + 10), IM_COL32(160, 166, 177, 255),
@@ -321,6 +353,63 @@ void DrawViewport() {
                           "Objects: 3 | Vertices: -- | Faces: --");
     }
     ImGui::Dummy(avail);
+
+    if (gShowViewportSidebar) {
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + avail.x - 205.0f, origin.y + 8.0f));
+        ImGui::BeginChild("ViewportSidebar", ImVec2(195.0f, std::min(300.0f, avail.y - 16.0f)), true);
+        ImGui::TextDisabled("VIEW SIDEBAR");
+        ImGui::Separator();
+        if (ImGui::BeginTabBar("ViewportSidebarTabs")) {
+            if (ImGui::BeginTabItem("Item")) {
+                ImGui::Text("Transform");
+                float sidebarValue[3] = {0.0f, 0.0f, 0.0f};
+                ImGui::DragFloat3("Location", sidebarValue, 0.1f);
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Tool")) {
+                ImGui::TextUnformatted(gTools[gTool]);
+                ImGui::TextDisabled("Tool options preview");
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("View")) {
+                ImGui::Checkbox("Grid", &gShowGrid);
+                ImGui::Checkbox("Gizmo", &gShowGizmo);
+                ImGui::Checkbox("Overlays", &gShowOverlays);
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
+        }
+        ImGui::EndChild();
+    }
+
+    if (ImGui::BeginPopupContextWindow("ViewportContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+        if (ImGui::BeginMenu("Transform")) {
+            ImGui::MenuItem("Move", "G");
+            ImGui::MenuItem("Rotate", "R");
+            ImGui::MenuItem("Scale", "S");
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("View")) {
+            if (ImGui::MenuItem("Perspective", nullptr, gViewMode == 0)) gViewMode = 0;
+            if (ImGui::MenuItem("Front", nullptr, gViewMode == 1)) gViewMode = 1;
+            if (ImGui::MenuItem("Side", nullptr, gViewMode == 2)) gViewMode = 2;
+            if (ImGui::MenuItem("Top", nullptr, gViewMode == 3)) gViewMode = 3;
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Shading")) {
+            if (ImGui::MenuItem("Solid", nullptr, gViewportShading == 0)) gViewportShading = 0;
+            if (ImGui::MenuItem("Material Preview", nullptr, gViewportShading == 1)) gViewportShading = 1;
+            if (ImGui::MenuItem("Rendered", nullptr, gViewportShading == 2)) gViewportShading = 2;
+            if (ImGui::MenuItem("Wireframe", nullptr, gViewportShading == 3)) gViewportShading = 3;
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        ImGui::MenuItem("Show Grid", nullptr, &gShowGrid);
+        ImGui::MenuItem("Show Axes", nullptr, &gShowAxes);
+        ImGui::MenuItem("Show Sidebar", nullptr, &gShowViewportSidebar);
+        ImGui::MenuItem("Show Overlays", nullptr, &gShowOverlays);
+        ImGui::EndPopup();
+    }
     ImGui::End();
 }
 
