@@ -274,20 +274,26 @@ void DrawToolbar() {
         {"Render", "Preview", "Camera", "Output"},
         {"Select", "Connect", "Reroute", "Frame"}
     };
+    const char* toolHints[] = {"Select elements in the active editor.", "Move the selected element or control.", "Rotate the selected element.", "Scale the selected element."};
     for (int i = 0; i < 4; ++i) {
         ImGui::PushID(i);
         if (ImGui::Selectable(toolSets[gWorkspace][i], gTool == i, 0, ImVec2(0, 34)))
             gTool = i;
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", toolHints[i]);
         ImGui::PopID();
     }
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::TextDisabled("VIEW");
     if (ImGui::SmallButton("Front")) gViewMode = 1;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look toward the scene from the front.");
     ImGui::SameLine();
     if (ImGui::SmallButton("Side")) gViewMode = 2;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look toward the scene from the side.");
     ImGui::SameLine();
     if (ImGui::SmallButton("Top")) gViewMode = 3;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Look down on the scene from above.");
     ImGui::Separator();
     ImGui::TextDisabled("PIVOT");
     const char* pivots[] = {"Median", "Cursor", "Individual"};
