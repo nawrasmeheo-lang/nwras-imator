@@ -36,6 +36,9 @@ bool gShowAbout = false;
 bool gShowNewProject = false;
 bool gShowOpenProject = false;
 bool gShowSaveProject = false;
+bool gShowShortcuts = false;
+bool gShowCommandSearch = false;
+char gCommandSearch[128] = "";
 int gThemeChoice = 0;
 float gUiScale = 1.0f;
 char gProjectName[128] = "Untitled Project";
@@ -119,14 +122,37 @@ void DrawTopBar() {
         if (ImGui::MenuItem("Open Project", "Ctrl+O")) gShowOpenProject = true;
         if (ImGui::MenuItem("Save Project", "Ctrl+S")) gShowSaveProject = true;
         ImGui::Separator();
-        ImGui::MenuItem("Exit");
+        if (ImGui::BeginMenu("Open Recent")) {
+            ImGui::MenuItem("Untitled Project");
+            ImGui::MenuItem("Minecraft Animation");
+            ImGui::MenuItem("Character Test");
+            ImGui::Separator();
+            ImGui::MenuItem("Clear Recent Files", nullptr, false, false);
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        ImGui::MenuItem("Recover Last Session", nullptr, false, false);
+        ImGui::MenuItem("Exit", "Alt+F4");
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Edit")) {
         ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
-        ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
+        ImGui::MenuItem("Redo", "Ctrl+Shift+Z", false, false);
         ImGui::Separator();
-        if (ImGui::MenuItem("Preferences")) gShowPreferences = true;
+        ImGui::MenuItem("Cut", "Ctrl+X", false, false);
+        ImGui::MenuItem("Copy", "Ctrl+C", false, false);
+        ImGui::MenuItem("Paste", "Ctrl+V", false, false);
+        ImGui::MenuItem("Duplicate", "Shift+D", false, false);
+        ImGui::Separator();
+        ImGui::MenuItem("Rename", "F2", false, false);
+        ImGui::MenuItem("Delete", "X", false, false);
+        ImGui::Separator();
+        if (ImGui::BeginMenu("Preferences")) {
+            if (ImGui::MenuItem("General")) gShowPreferences = true;
+            if (ImGui::MenuItem("Interface")) gShowPreferences = true;
+            if (ImGui::MenuItem("System")) gShowPreferences = true;
+            ImGui::EndMenu();
+        }
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("View")) {
@@ -193,6 +219,13 @@ void DrawTopBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Help")) {
+        if (ImGui::MenuItem("Search Commands", "F3")) gShowCommandSearch = true;
+        if (ImGui::MenuItem("Keyboard Shortcuts")) gShowShortcuts = true;
+        ImGui::Separator();
+        ImGui::MenuItem("Quick Start Guide", nullptr, false, false);
+        ImGui::MenuItem("Documentation", nullptr, false, false);
+        ImGui::MenuItem("Report a Bug", nullptr, false, false);
+        ImGui::Separator();
         if (ImGui::MenuItem("About nwras imator")) gShowAbout = true;
         ImGui::EndMenu();
     }
@@ -503,6 +536,50 @@ void DrawAuxiliaryWindows() {
     }
 }
 
+void DrawHelpWindows() {
+    if (gShowShortcuts) {
+        ImGui::SetNextWindowSize(ImVec2(470, 390), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Keyboard Shortcuts", &gShowShortcuts)) {
+            ImGui::TextDisabled("GENERAL SHORTCUTS");
+            ImGui::Separator();
+            if (ImGui::BeginTable("ShortcutTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
+                ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn("Shortcut", ImGuiTableColumnFlags_WidthFixed, 145.0f);
+                ImGui::TableHeadersRow();
+                const char* actions[] = {"New Project", "Open Project", "Save Project", "Undo", "Redo", "Search Commands", "Rename", "Play / Pause", "Frame Selected", "Toggle Perspective"};
+                const char* keys[] = {"Ctrl + N", "Ctrl + O", "Ctrl + S", "Ctrl + Z", "Ctrl + Shift + Z", "F3", "F2", "Space", "Numpad .", "Numpad 5"};
+                for (int i = 0; i < 10; ++i) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(actions[i]);
+                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", keys[i]);
+                }
+                ImGui::EndTable();
+            }
+            ImGui::Spacing();
+            ImGui::TextDisabled("Shortcut reference preview. Key bindings are not active yet.");
+        }
+        ImGui::End();
+    }
+
+    if (gShowCommandSearch) {
+        ImGui::SetNextWindowSize(ImVec2(430, 300), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Search Commands", &gShowCommandSearch)) {
+            ImGui::TextDisabled("COMMAND SEARCH");
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputTextWithHint("##CommandSearch", "Search menus and commands...", gCommandSearch, sizeof(gCommandSearch));
+            ImGui::Separator();
+            ImGui::TextDisabled("SUGGESTED COMMANDS");
+            const char* commands[] = {"Select Tool", "Move Tool", "Rotate Tool", "Scale Tool", "Toggle Grid", "Toggle Overlays", "Open Preferences", "Show Keyboard Shortcuts"};
+            for (int i = 0; i < 8; ++i) {
+                if (gCommandSearch[0] == '\0' || std::string(commands[i]).find(gCommandSearch) != std::string::npos)
+                    ImGui::Selectable(commands[i], false);
+            }
+            ImGui::TextDisabled("Search preview only; commands are not executed.");
+        }
+        ImGui::End();
+    }
+}
+
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -556,6 +633,7 @@ int main() {
         DrawProperties();
         DrawTimeline();
         DrawAuxiliaryWindows();
+        DrawHelpWindows();
         DrawStatusBar();
 
         ImGui::Render();
