@@ -31,6 +31,14 @@ bool gShowStatistics = false;
 int gViewMode = 0;
 int gViewportShading = 0;
 char gOutlinerFilter[96] = "";
+bool gShowPreferences = false;
+bool gShowAbout = false;
+bool gShowNewProject = false;
+bool gShowOpenProject = false;
+bool gShowSaveProject = false;
+int gThemeChoice = 0;
+float gUiScale = 1.0f;
+char gProjectName[128] = "Untitled Project";
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -107,9 +115,9 @@ void DrawTopBar() {
     ImGui::SameLine();
     ImGui::TextDisabled("|");
     if (ImGui::BeginMenu("File")) {
-        ImGui::MenuItem("New Project", "Ctrl+N");
-        ImGui::MenuItem("Open Project", "Ctrl+O");
-        ImGui::MenuItem("Save Project", "Ctrl+S");
+        if (ImGui::MenuItem("New Project", "Ctrl+N")) gShowNewProject = true;
+        if (ImGui::MenuItem("Open Project", "Ctrl+O")) gShowOpenProject = true;
+        if (ImGui::MenuItem("Save Project", "Ctrl+S")) gShowSaveProject = true;
         ImGui::Separator();
         ImGui::MenuItem("Exit");
         ImGui::EndMenu();
@@ -118,7 +126,7 @@ void DrawTopBar() {
         ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
         ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
         ImGui::Separator();
-        ImGui::MenuItem("Preferences");
+        if (ImGui::MenuItem("Preferences")) gShowPreferences = true;
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("View")) {
@@ -185,7 +193,7 @@ void DrawTopBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Help")) {
-        ImGui::MenuItem("About nwras imator");
+        if (ImGui::MenuItem("About nwras imator")) gShowAbout = true;
         ImGui::EndMenu();
     }
     ImGui::EndMainMenuBar();
@@ -416,6 +424,85 @@ void DrawTimeline() {
     ImGui::End();
 }
 
+void DrawAuxiliaryWindows() {
+    if (gShowPreferences) {
+        ImGui::SetNextWindowSize(ImVec2(520, 420), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Preferences", &gShowPreferences)) {
+            if (ImGui::BeginTabBar("PreferencesTabs")) {
+                if (ImGui::BeginTabItem("Interface")) {
+                    ImGui::TextDisabled("INTERFACE");
+                    ImGui::SliderFloat("UI Scale", &gUiScale, 0.75f, 1.5f, "%.2fx");
+                    const char* themes[] = {"Dark", "Darker", "High Contrast"};
+                    ImGui::Combo("Theme", &gThemeChoice, themes, 3);
+                    ImGui::Checkbox("Show tool hints", &gShowOverlays);
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("Editing")) {
+                    ImGui::TextDisabled("EDITOR BEHAVIOR");
+                    ImGui::Checkbox("Show grid", &gShowGrid);
+                    ImGui::Checkbox("Show axes", &gShowAxes);
+                    ImGui::Checkbox("Show statistics", &gShowStatistics);
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("System")) {
+                    ImGui::TextDisabled("SYSTEM INFORMATION");
+                    ImGui::Text("Renderer: OpenGL");
+                    ImGui::Text("UI: Dear ImGui");
+                    ImGui::TextDisabled("Performance options will be configured here.");
+                    ImGui::EndTabItem();
+                }
+                ImGui::EndTabBar();
+            }
+        }
+        ImGui::End();
+    }
+
+    if (gShowNewProject || gShowOpenProject || gShowSaveProject) {
+        const char* title = gShowNewProject ? "New Project" : gShowOpenProject ? "Open Project" : "Save Project";
+        ImGui::SetNextWindowSize(ImVec2(460, 300), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin(title)) {
+            ImGui::TextDisabled("PROJECT FILES");
+            ImGui::Separator();
+            ImGui::Text("Project name");
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputText("##ProjectName", gProjectName, sizeof(gProjectName));
+            ImGui::Spacing();
+            ImGui::TextDisabled("File browser area");
+            ImGui::BeginChild("ProjectBrowserMock", ImVec2(0, 130), true);
+            ImGui::TextDisabled("Recent Projects");
+            ImGui::BulletText("Untitled Project");
+            ImGui::BulletText("Minecraft Animation");
+            ImGui::BulletText("Character Test");
+            ImGui::EndChild();
+            ImGui::Spacing();
+            if (ImGui::Button(gShowOpenProject ? "Open" : gShowSaveProject ? "Save" : "Create"))
+                gShowNewProject = gShowOpenProject = gShowSaveProject = false;
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+                gShowNewProject = gShowOpenProject = gShowSaveProject = false;
+        }
+        ImGui::End();
+    }
+
+    if (gShowAbout) {
+        ImGui::SetNextWindowSize(ImVec2(360, 230), ImGuiCond_Always);
+        if (ImGui::Begin("About nwras imator", &gShowAbout)) {
+            ImGui::Spacing();
+            ImGui::TextColored(kAccent, "NW");
+            ImGui::SameLine();
+            ImGui::Text("nwras imator");
+            ImGui::Separator();
+            ImGui::TextWrapped("A dedicated workspace for creating Minecraft animations.");
+            ImGui::TextDisabled("Interface preview build");
+            ImGui::Spacing();
+            ImGui::TextDisabled("Built with C++, GLFW, OpenGL and Dear ImGui.");
+            ImGui::Spacing();
+            if (ImGui::Button("Close")) gShowAbout = false;
+        }
+        ImGui::End();
+    }
+}
+
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -468,6 +555,7 @@ int main() {
         DrawOutliner();
         DrawProperties();
         DrawTimeline();
+        DrawAuxiliaryWindows();
         DrawStatusBar();
 
         ImGui::Render();
