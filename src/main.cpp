@@ -784,77 +784,148 @@ void DrawRemainingPanels() {
             ImGui::TextDisabled("ANIMATION WORKSPACE  |  UI PREVIEW");
             ImGui::Separator();
             if (gAnimationEditor == 0) {
-                ImGui::TextDisabled("DOPESHEET / KEYFRAME CHANNELS");
+                ImGui::TextDisabled("DOPESHEET");
                 ImGui::SameLine();
-                ImGui::TextDisabled("|  ◆ Selected style preview");
-                if (ImGui::BeginTable("DopeSheetTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
-                    ImGui::TableSetupColumn("Channel", ImGuiTableColumnFlags_WidthFixed, 155.0f);
-                    ImGui::TableSetupColumn("Keyframes", ImGuiTableColumnFlags_WidthStretch);
-                    ImGui::TableHeadersRow();
-                    const char* names[] = {"Camera", "Character", "  Location", "  Rotation", "  Scale", "Environment"};
-                    for (int row = 0; row < 6; ++row) {
-                        ImGui::TableNextRow();
-                        ImGui::TableSetColumnIndex(0);
-                        ImGui::TextUnformatted(names[row]);
-                        ImGui::TableSetColumnIndex(1);
-                        ImVec2 p = ImGui::GetCursorScreenPos();
-                        float w = ImGui::GetContentRegionAvail().x;
-                        ImDrawList* dl = ImGui::GetWindowDrawList();
-                        dl->AddRectFilled(p, ImVec2(p.x + w, p.y + 23.0f), IM_COL32(35, 39, 46, 255));
-                        for (int k = 0; k < 5; ++k) {
-                            float x = p.x + w * (0.08f + k * 0.19f);
-                            dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + 23.0f), IM_COL32(75, 81, 91, 110));
-                            if ((row + k) % 2 == 0) {
-                                // Blender-style diamond keyframe marker.
-                                const ImVec2 center(x, p.y + 11.0f);
-                                const float radius = 6.0f;
-                                const ImVec2 top(center.x, center.y - radius);
-                                const ImVec2 right(center.x + radius, center.y);
-                                const ImVec2 bottom(center.x, center.y + radius);
-                                const ImVec2 left(center.x - radius, center.y);
-                                dl->AddQuadFilled(top, right, bottom, left, IM_COL32(244, 177, 78, 255));
-                                dl->AddQuad(top, right, bottom, left, IM_COL32(255, 218, 151, 255), 1.0f);
-                            }
+                ImGui::TextDisabled("| OBJECT & TRANSFORM CHANNELS");
+                ImGui::SameLine();
+                ImGui::SetCursorPosX(std::max(300.0f, ImGui::GetWindowWidth() - 115.0f));
+                ImGui::TextDisabled("1 — 250");
+                const float labelWidth = 158.0f;
+                const float rowHeight = 29.0f;
+                const char* names[] = {"Camera", "Character", "    Location", "    Rotation", "    Scale", "Environment"};
+                const int keyPattern[][5] = {
+                    {1, 0, 1, 0, 1}, {1, 1, 0, 1, 1}, {1, 0, 1, 0, 1},
+                    {0, 1, 0, 1, 0}, {1, 0, 0, 1, 0}, {1, 0, 1, 0, 1}
+                };
+                if (ImGui::BeginChild("DopeSheetCanvas", ImVec2(0, 0), true)) {
+                    ImVec2 origin = ImGui::GetCursorScreenPos();
+                    float totalWidth = ImGui::GetContentRegionAvail().x;
+                    float keysWidth = std::max(100.0f, totalWidth - labelWidth);
+                    ImDrawList* dl = ImGui::GetWindowDrawList();
+                    const float rulerH = 28.0f;
+                    dl->AddRectFilled(origin, ImVec2(origin.x + totalWidth, origin.y + rulerH), IM_COL32(29, 33, 40, 255));
+                    dl->AddText(ImVec2(origin.x + 8, origin.y + 8), IM_COL32(150, 158, 171, 255), "CHANNEL");
+                    for (int f = 0; f <= 250; f += 10) {
+                        float x = origin.x + labelWidth + keysWidth * (f / 250.0f);
+                        bool major = f % 50 == 0;
+                        dl->AddLine(ImVec2(x, origin.y + (major ? 8.0f : 17.0f)),
+                                    ImVec2(x, origin.y + rulerH),
+                                    major ? IM_COL32(115, 124, 139, 220) : IM_COL32(73, 81, 94, 150));
+                        if (major) {
+                            char label[12];
+                            std::snprintf(label, sizeof(label), "%d", f);
+                            dl->AddText(ImVec2(x + 3, origin.y + 2), IM_COL32(174, 181, 193, 255), label);
                         }
-                        ImGui::Dummy(ImVec2(w, 24.0f));
                     }
-                    ImGui::EndTable();
+                    for (int row = 0; row < 6; ++row) {
+                        float y = origin.y + rulerH + row * rowHeight;
+                        ImU32 bg = row % 2 ? IM_COL32(35, 39, 47, 255) : IM_COL32(40, 44, 52, 255);
+                        dl->AddRectFilled(ImVec2(origin.x, y), ImVec2(origin.x + totalWidth, y + rowHeight), bg);
+                        dl->AddText(ImVec2(origin.x + 9, y + 8),
+                                    row >= 2 && row <= 4 ? IM_COL32(161, 171, 185, 255) : IM_COL32(218, 222, 230, 255),
+                                    names[row]);
+                        dl->AddLine(ImVec2(origin.x + labelWidth, y),
+                                    ImVec2(origin.x + labelWidth, y + rowHeight), IM_COL32(72, 79, 91, 180));
+                        for (int f = 0; f <= 250; f += 25) {
+                            float x = origin.x + labelWidth + keysWidth * (f / 250.0f);
+                            dl->AddLine(ImVec2(x, y), ImVec2(x, y + rowHeight), IM_COL32(67, 74, 86, 125));
+                        }
+                        for (int k = 0; k < 5; ++k) {
+                            if (!keyPattern[row][k]) continue;
+                            float x = origin.x + labelWidth + keysWidth * (0.08f + k * 0.19f);
+                            ImVec2 center(x, y + rowHeight * 0.5f);
+                            float radius = row == 1 ? 6.5f : 5.6f;
+                            ImU32 fill = row == 1 ? IM_COL32(247, 190, 91, 255) : IM_COL32(218, 155, 68, 255);
+                            dl->AddQuadFilled(ImVec2(center.x, center.y-radius), ImVec2(center.x+radius, center.y),
+                                              ImVec2(center.x, center.y+radius), ImVec2(center.x-radius, center.y), fill);
+                            dl->AddQuad(ImVec2(center.x, center.y-radius), ImVec2(center.x+radius, center.y),
+                                        ImVec2(center.x, center.y+radius), ImVec2(center.x-radius, center.y),
+                                        IM_COL32(255, 224, 166, 255), 1.0f);
+                        }
+                    }
+                    float headX = origin.x + labelWidth + keysWidth * (static_cast<float>(gFrame) / 250.0f);
+                    float bottom = origin.y + rulerH + 6 * rowHeight;
+                    dl->AddLine(ImVec2(headX, origin.y), ImVec2(headX, bottom), IM_COL32(238, 91, 75, 255), 2.0f);
+                    dl->AddTriangleFilled(ImVec2(headX-5, origin.y+1), ImVec2(headX+5, origin.y+1),
+                                          ImVec2(headX, origin.y+8), IM_COL32(238, 91, 75, 255));
+                    ImGui::Dummy(ImVec2(totalWidth, rulerH + 6 * rowHeight));
                 }
+                ImGui::EndChild();
             } else if (gAnimationEditor == 1) {
-                ImGui::TextDisabled("F-CURVE VIEW");
+                ImGui::TextDisabled("F-CURVE EDITOR");
+                ImGui::SameLine();
+                ImGui::TextDisabled("| LOCATION X — PREVIEW CURVE");
+                ImGui::BeginChild("GraphEditorCanvas", ImVec2(0, 0), true);
                 ImVec2 p = ImGui::GetCursorScreenPos();
-                ImVec2 a = ImGui::GetContentRegionAvail();
+                ImVec2 avail = ImGui::GetContentRegionAvail();
                 ImDrawList* dl = ImGui::GetWindowDrawList();
-                dl->AddRectFilled(p, ImVec2(p.x + a.x, p.y + a.y), IM_COL32(31, 35, 42, 255));
+                float w = std::max(120.0f, avail.x);
+                float h = std::max(100.0f, avail.y);
+                dl->AddRectFilled(p, ImVec2(p.x+w, p.y+h), IM_COL32(28, 32, 39, 255));
+                for (int i = 0; i <= 10; ++i) {
+                    float x = p.x + w * i / 10.0f;
+                    dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y+h), i % 2 == 0 ? IM_COL32(78, 86, 99, 170) : IM_COL32(55, 62, 74, 120));
+                    if (i % 2 == 0) {
+                        char label[12]; std::snprintf(label, sizeof(label), "%d", i * 25);
+                        dl->AddText(ImVec2(x+3, p.y+h-17), IM_COL32(143, 152, 166, 255), label);
+                    }
+                }
                 for (int i = 0; i <= 8; ++i) {
-                    float x = p.x + a.x * i / 8.0f;
-                    dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + a.y), IM_COL32(65, 71, 82, 130));
+                    float y = p.y + h * i / 8.0f;
+                    dl->AddLine(ImVec2(p.x, y), ImVec2(p.x+w, y), IM_COL32(65, 73, 85, 130));
                 }
-                for (int i = 0; i <= 5; ++i) {
-                    float y = p.y + a.y * i / 5.0f;
-                    dl->AddLine(ImVec2(p.x, y), ImVec2(p.x + a.x, y), IM_COL32(65, 71, 82, 130));
-                }
-                ImVec2 prev(p.x + a.x * 0.05f, p.y + a.y * 0.78f);
-                for (int i = 1; i <= 80; ++i) {
-                    float t = i / 80.0f;
-                    ImVec2 next(p.x + a.x * (0.05f + 0.9f * t),
-                                p.y + a.y * (0.78f - 0.58f * t + 0.12f * std::sin(t * 6.28318f)));
-                    dl->AddLine(prev, next, IM_COL32(105, 177, 220, 255), 2.0f);
-                    prev = next;
-                }
-                ImGui::Dummy(a);
-            } else {
-                ImGui::TextDisabled("NONLINEAR ANIMATION TRACKS");
-                const char* tracks[] = {"Character Action", "Camera Movement", "Secondary Motion"};
+                dl->AddLine(ImVec2(p.x+12, p.y+h-22), ImVec2(p.x+w-8, p.y+h-22), IM_COL32(139, 148, 162, 220), 1.2f);
+                dl->AddLine(ImVec2(p.x+12, p.y+8), ImVec2(p.x+12, p.y+h-22), IM_COL32(139, 148, 162, 220), 1.2f);
+                ImVec2 points[4] = {
+                    ImVec2(p.x+w*0.10f, p.y+h*0.76f),
+                    ImVec2(p.x+w*0.36f, p.y+h*0.22f),
+                    ImVec2(p.x+w*0.68f, p.y+h*0.82f),
+                    ImVec2(p.x+w*0.91f, p.y+h*0.30f)
+                };
                 for (int i = 0; i < 3; ++i) {
-                    ImGui::Text("%s", tracks[i]);
-                    ImGui::SameLine(175.0f);
-                    ImVec2 p = ImGui::GetCursorScreenPos();
-                    float w = ImGui::GetContentRegionAvail().x;
-                    ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + w * (0.48f + i * 0.12f), p.y + 21.0f),
-                                                               IM_COL32(73, 103, 133, 255), 3.0f);
-                    ImGui::Dummy(ImVec2(w, 24.0f));
+                    ImVec2 c1(points[i].x+(points[i+1].x-points[i].x)*0.34f, points[i].y);
+                    ImVec2 c2(points[i].x+(points[i+1].x-points[i].x)*0.68f, points[i+1].y);
+                    dl->AddBezierCubic(points[i], c1, c2, points[i+1], IM_COL32(105, 183, 225, 255), 2.5f, 32);
+                    dl->AddLine(points[i], c1, IM_COL32(105, 145, 177, 170), 1.0f);
+                    dl->AddLine(points[i+1], c2, IM_COL32(105, 145, 177, 170), 1.0f);
+                    dl->AddCircleFilled(c1, 3.0f, IM_COL32(130, 190, 224, 255));
+                    dl->AddCircleFilled(c2, 3.0f, IM_COL32(130, 190, 224, 255));
+                    dl->AddCircleFilled(points[i], 5.0f, IM_COL32(241, 183, 83, 255));
+                    dl->AddCircle(points[i], 5.0f, IM_COL32(255, 225, 164, 255), 0, 1.2f);
                 }
+                dl->AddCircleFilled(points[3], 5.0f, IM_COL32(241, 183, 83, 255));
+                dl->AddCircle(points[3], 5.0f, IM_COL32(255, 225, 164, 255), 0, 1.2f);
+                ImGui::Dummy(avail);
+                ImGui::EndChild();
+            } else {
+                ImGui::TextDisabled("NONLINEAR ANIMATION / STRIPS");
+                ImGui::SameLine();
+                ImGui::TextDisabled("| ACTION TRACKS");
+                ImGui::BeginChild("NlaEditorCanvas", ImVec2(0, 0), true);
+                ImVec2 origin = ImGui::GetCursorScreenPos();
+                float fullWidth = ImGui::GetContentRegionAvail().x;
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                const float nameWidth = 155.0f;
+                const float trackHeight = 47.0f;
+                const char* tracks[] = {"Character Action", "Camera Movement", "Secondary Motion", "Facial Animation"};
+                const float starts[] = {0.04f, 0.22f, 0.12f, 0.56f};
+                const float lengths[] = {0.52f, 0.60f, 0.34f, 0.31f};
+                const ImU32 colors[] = {IM_COL32(72, 119, 157, 255), IM_COL32(112, 91, 153, 255),
+                                        IM_COL32(67, 130, 111, 255), IM_COL32(157, 111, 69, 255)};
+                for (int i = 0; i < 4; ++i) {
+                    float y = origin.y + i * trackHeight;
+                    dl->AddRectFilled(ImVec2(origin.x, y), ImVec2(origin.x+fullWidth, y+trackHeight-1),
+                                      i%2 ? IM_COL32(35, 39, 47, 255) : IM_COL32(40, 44, 52, 255));
+                    dl->AddText(ImVec2(origin.x+8, y+17), IM_COL32(211, 216, 225, 255), tracks[i]);
+                    float x1 = origin.x + nameWidth + (fullWidth-nameWidth)*starts[i];
+                    float x2 = x1 + (fullWidth-nameWidth)*lengths[i];
+                    dl->AddRectFilled(ImVec2(x1, y+8), ImVec2(x2, y+trackHeight-8), colors[i], 4.0f);
+                    dl->AddRect(ImVec2(x1, y+8), ImVec2(x2, y+trackHeight-8), IM_COL32(205, 220, 235, 150), 4.0f);
+                    dl->AddText(ImVec2(x1+9, y+17), IM_COL32(245, 247, 250, 255), i == 0 ? "Walk Cycle" : i == 1 ? "Camera Pan" : i == 2 ? "Follow Through" : "Expression");
+                    dl->AddLine(ImVec2(origin.x+nameWidth, y), ImVec2(origin.x+nameWidth, y+trackHeight), IM_COL32(77, 84, 97, 180));
+                }
+                ImGui::Dummy(ImVec2(fullWidth, trackHeight*4));
+                ImGui::EndChild();
             }
             ImGui::Separator();
             ImGui::TextDisabled("Illustrative editor layout only. Keyframes and curves are not editable yet.");
