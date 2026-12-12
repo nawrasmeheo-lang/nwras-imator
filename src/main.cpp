@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstdio>
+#include <cmath>
 #include <string>
 
 #include <GLFW/glfw3.h>
@@ -713,7 +714,7 @@ void DrawRemainingPanels() {
                             float x = p.x + w * (0.08f + k * 0.19f);
                             dl->AddLine(ImVec2(x, p.y), ImVec2(x, p.y + 23.0f), IM_COL32(75, 81, 91, 110));
                             if ((row + k) % 2 == 0)
-                                dl->AddDiamond(ImVec2(x, p.y + 11.0f), 5.0f, IM_COL32(232, 169, 75, 255));
+                                dl->AddCircleFilled(ImVec2(x, p.y + 11.0f), 4.5f, IM_COL32(232, 169, 75, 255));
                         }
                         ImGui::Dummy(ImVec2(w, 24.0f));
                     }
@@ -737,7 +738,7 @@ void DrawRemainingPanels() {
                 for (int i = 1; i <= 80; ++i) {
                     float t = i / 80.0f;
                     ImVec2 next(p.x + a.x * (0.05f + 0.9f * t),
-                                p.y + a.y * (0.78f - 0.58f * t + 0.12f * sinf(t * 6.28318f)));
+                                p.y + a.y * (0.78f - 0.58f * t + 0.12f * std::sin(t * 6.28318f)));
                     dl->AddLine(prev, next, IM_COL32(105, 177, 220, 255), 2.0f);
                     prev = next;
                 }
