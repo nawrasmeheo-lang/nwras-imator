@@ -544,59 +544,98 @@ void DrawProperties() {
 void DrawTimeline() {
     if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
-    ImGui::BeginChild("TimelineControls", ImVec2(0, 30), false);
+    ImGui::BeginChild("TimelineControls", ImVec2(0, 32), false);
     if (ImGui::SmallButton("|<")) gFrame = 1;
     ImGui::SameLine();
     if (ImGui::SmallButton("<")) gFrame = std::max(1, gFrame - 1);
     ImGui::SameLine();
-    if (ImGui::SmallButton(gPlaying ? "Pause" : "Play")) gPlaying = !gPlaying;
+    ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f, 0.42f, 0.31f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
+    if (ImGui::SmallButton(gPlaying ? "||" : ">")) gPlaying = !gPlaying;
+    ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::SmallButton(">")) ++gFrame;
+    if (ImGui::SmallButton(">")) gFrame = std::min(250, gFrame + 1);
     ImGui::SameLine();
     if (ImGui::SmallButton(">|")) gFrame = 250;
     ImGui::SameLine();
-    ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 190.0f);
-    ImGui::SetNextItemWidth(70.0f);
-    ImGui::InputInt("Frame", &gFrame, 1, 10);
+    ImGui::SetCursorPosX(std::max(210.0f, ImGui::GetWindowWidth() - 185.0f));
+    ImGui::TextDisabled("CURRENT FRAME");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(76.0f);
+    ImGui::InputInt("##CurrentFrame", &gFrame, 1, 10);
     gFrame = std::max(1, std::min(250, gFrame));
     ImGui::EndChild();
 
     ImGui::Separator();
     ImGui::BeginChild("TimelineTracks", ImVec2(0, 0), false);
-    ImGui::TextDisabled(gWorkspace == 8 ? "NODE CHANNELS" : gWorkspace == 7 ? "RENDER QUEUE" : "CHANNELS");
-    ImGui::SameLine(125.0f);
-    ImVec2 rulerStart = ImGui::GetCursorScreenPos();
-    float rulerWidth = std::max(100.0f, ImGui::GetContentRegionAvail().x);
+    const float labelWidth = 122.0f;
+    const float rulerHeight = 30.0f;
+    const float rowHeight = 27.0f;
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->AddLine(rulerStart, ImVec2(rulerStart.x + rulerWidth, rulerStart.y),
-                  IM_COL32(83, 89, 101, 255));
-    for (int f = 0; f <= 250; f += 10) {
-        float x = rulerStart.x + rulerWidth * (static_cast<float>(f) / 250.0f);
-        draw->AddLine(ImVec2(x, rulerStart.y), ImVec2(x, rulerStart.y + 7),
-                      IM_COL32(115, 121, 133, 255));
-        if (f % 50 == 0)
-            draw->AddText(ImVec2(x + 3, rulerStart.y + 8), IM_COL32(155, 161, 173, 255),
-                          std::to_string(f).c_str());
-    }
-    ImGui::Dummy(ImVec2(1, 24));
-    const char* channels[] = { "Camera", "Cube", "Light" };
-    for (int row = 0; row < 3; ++row) {
-        ImGui::Text("%s", channels[row]);
-        ImGui::SameLine(125.0f);
-        ImVec2 p = ImGui::GetCursorScreenPos();
-        float w = ImGui::GetContentRegionAvail().x;
-        draw->AddRectFilled(p, ImVec2(p.x + w, p.y + 19), IM_COL32(42, 46, 54, 255));
-        for (int key = 0; key < 4; ++key) {
-            float x = p.x + w * (0.08f + key * 0.24f);
-            draw->AddCircleFilled(ImVec2(x, p.y + 9), 4.0f, IM_COL32(226, 164, 67, 255));
+    ImVec2 contentStart = ImGui::GetCursorScreenPos();
+    float fullWidth = ImGui::GetContentRegionAvail().x;
+    float trackWidth = std::max(80.0f, fullWidth - labelWidth);
+    ImVec2 trackStart(contentStart.x + labelWidth, contentStart.y);
+
+    draw->AddRectFilled(contentStart, ImVec2(contentStart.x + fullWidth, contentStart.y + rulerHeight),
+                        IM_COL32(29, 32, 38, 255));
+    draw->AddText(ImVec2(contentStart.x + 8.0f, contentStart.y + 8.0f),
+                  IM_COL32(151, 158, 170, 255), "CHANNELS");
+    draw->AddLine(trackStart, ImVec2(trackStart.x + trackWidth, trackStart.y),
+                  IM_COL32(89, 96, 109, 255), 1.0f);
+    for (int frame = 0; frame <= 250; frame += 5) {
+        float x = trackStart.x + trackWidth * (static_cast<float>(frame) / 250.0f);
+        bool major = frame % 25 == 0;
+        draw->AddLine(ImVec2(x, trackStart.y + (major ? 8.0f : 15.0f)),
+                      ImVec2(x, trackStart.y + rulerHeight),
+                      major ? IM_COL32(112, 120, 134, 220) : IM_COL32(76, 83, 96, 150), 1.0f);
+        if (major) {
+            char frameLabel[16];
+            std::snprintf(frameLabel, sizeof(frameLabel), "%d", frame);
+            draw->AddText(ImVec2(x + 3.0f, trackStart.y + 2.0f),
+                          IM_COL32(170, 177, 189, 255), frameLabel);
         }
-        ImGui::Dummy(ImVec2(w, 20));
     }
-    ImVec2 lineTop = ImGui::GetCursorScreenPos();
-    float timelineWidth = ImGui::GetContentRegionAvail().x;
-    float playheadX = lineTop.x + timelineWidth * (static_cast<float>(gFrame) / 250.0f);
-    draw->AddLine(ImVec2(playheadX, rulerStart.y), ImVec2(playheadX, lineTop.y),
-                  IM_COL32(231, 91, 69, 255), 2.0f);
+
+    const char* channels[] = {"Camera", "Cube", "Light"};
+    const ImU32 keyFill = IM_COL32(229, 166, 75, 255);
+    const ImU32 keyOutline = IM_COL32(255, 220, 158, 255);
+    const float keyFrames[] = {20.0f, 80.0f, 140.0f, 200.0f};
+    for (int row = 0; row < 3; ++row) {
+        float y = trackStart.y + rulerHeight + row * rowHeight;
+        ImU32 rowBg = row % 2 == 0 ? IM_COL32(39, 43, 51, 255) : IM_COL32(34, 38, 45, 255);
+        draw->AddRectFilled(ImVec2(contentStart.x, y),
+                            ImVec2(contentStart.x + fullWidth, y + rowHeight), rowBg);
+        draw->AddText(ImVec2(contentStart.x + 9.0f, y + 7.0f),
+                      IM_COL32(205, 210, 219, 255), channels[row]);
+        draw->AddLine(ImVec2(trackStart.x, y), ImVec2(trackStart.x, y + rowHeight),
+                      IM_COL32(65, 71, 82, 150));
+        for (int frame = 0; frame <= 250; frame += 25) {
+            float x = trackStart.x + trackWidth * (static_cast<float>(frame) / 250.0f);
+            draw->AddLine(ImVec2(x, y), ImVec2(x, y + rowHeight),
+                          IM_COL32(67, 73, 84, 115));
+        }
+        for (int key = 0; key < 4; ++key) {
+            float x = trackStart.x + trackWidth * (keyFrames[key] / 250.0f);
+            ImVec2 center(x, y + rowHeight * 0.5f);
+            float radius = 5.7f;
+            ImVec2 top(center.x, center.y - radius);
+            ImVec2 right(center.x + radius, center.y);
+            ImVec2 bottom(center.x, center.y + radius);
+            ImVec2 left(center.x - radius, center.y);
+            draw->AddQuadFilled(top, right, bottom, left, keyFill);
+            draw->AddQuad(top, right, bottom, left, keyOutline, 1.0f);
+        }
+    }
+
+    float playheadX = trackStart.x + trackWidth * (static_cast<float>(gFrame) / 250.0f);
+    float tracksBottom = trackStart.y + rulerHeight + 3.0f * rowHeight;
+    draw->AddLine(ImVec2(playheadX, trackStart.y), ImVec2(playheadX, tracksBottom),
+                  IM_COL32(238, 91, 75, 255), 2.0f);
+    draw->AddTriangleFilled(ImVec2(playheadX - 5.0f, trackStart.y + 1.0f),
+                            ImVec2(playheadX + 5.0f, trackStart.y + 1.0f),
+                            ImVec2(playheadX, trackStart.y + 8.0f),
+                            IM_COL32(238, 91, 75, 255));
+    ImGui::Dummy(ImVec2(fullWidth, rulerHeight + 3.0f * rowHeight));
     ImGui::EndChild();
     ImGui::End();
 }
