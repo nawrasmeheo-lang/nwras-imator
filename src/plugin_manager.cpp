@@ -61,10 +61,15 @@ NwrasPluginManager::NwrasPluginManager() {
     hostApi_.host_context=this;
     hostApi_.log_info=&LogInfo; hostApi_.log_error=&LogError;
     hostApi_.register_panel=&RegisterPanel; hostApi_.register_command=&RegisterCommand;
+    uiApi_.abi_version=NWRAS_PLUGIN_ABI_VERSION; uiApi_.struct_size=sizeof(uiApi_);
+    uiApi_.text=&UiText; uiApi_.button=&UiButton; uiApi_.separator=&UiSeparator;
 }
 NwrasPluginManager::~NwrasPluginManager(){ for(std::size_t i=0;i<libraries_.size();++i)Unload(i); }
 void NwrasPluginManager::LogInfo(void*,const char* m){std::cout<<"[Nwras plugin] "<<(m?m:"")<<std::endl;}
 void NwrasPluginManager::LogError(void*,const char* m){std::cerr<<"[Nwras plugin error] "<<(m?m:"")<<std::endl;}
+void NwrasPluginManager::UiText(const char* value){ImGui::TextUnformatted(value?value:"");}
+int32_t NwrasPluginManager::UiButton(const char* label){return ImGui::Button(label?label:"")?1:0;}
+void NwrasPluginManager::UiSeparator(){ImGui::Separator();}
 int32_t NwrasPluginManager::RegisterPanel(void* ctx,const NwrasPanelV1* p){
     auto* self=static_cast<NwrasPluginManager*>(ctx);
     if(!self||self->initializingPluginId_.empty()||!p||p->struct_size<sizeof(NwrasPanelV1)||!p->id||!p->title||!p->draw)return 1;
@@ -147,7 +152,7 @@ void NwrasPluginManager::Unload(std::size_t index){
 }
 void NwrasPluginManager::DrawRegisteredUI(){
     for(auto& p:panels_){if(!p.open)continue;const std::string windowTitle=p.title+"###nwras_panel_"+p.owner+"_"+p.id;
-        if(ImGui::Begin(windowTitle.c_str(),&p.open)){try{p.draw(p.userData);}catch(...){ImGui::TextColored(ImVec4(1,0.3f,0.3f,1),"Extension UI callback failed.");p.open=false;}}
+        if(ImGui::Begin(windowTitle.c_str(),&p.open)){try{p.draw(&uiApi_,p.userData);}catch(...){ImGui::TextColored(ImVec4(1,0.3f,0.3f,1),"Extension UI callback failed.");p.open=false;}}
         ImGui::End();
     }
     if(!commands_.empty()){
