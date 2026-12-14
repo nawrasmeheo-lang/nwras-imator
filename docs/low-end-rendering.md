@@ -18,7 +18,9 @@ Intel HD Graphics 4000, and 4 GB RAM.
 The viewport now consumes the actual mesh components in `NwrasScene`:
 
 - Reads enabled scene nodes, mesh renderer visibility, mesh assets, and world transforms.
-- Applies the current yaw/pitch orbit transform and perspective projection.
+- Uses an explicit orbit camera target, yaw/pitch, and bounded camera distance.
+- Supports middle-mouse orbit, Shift+middle-mouse pan, mouse-wheel zoom, and Home to reset the view.
+- Applies perspective projection relative to the orbit camera target.
 - Clips triangles against a near plane before perspective division.
 - Rasterizes triangles into a bounded CPU color buffer.
 - Uses a per-pixel depth buffer so nearer surfaces win independently of triangle submission order.
