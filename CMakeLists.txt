@@ -49,7 +49,6 @@ target_include_directories(nwras-example-hello PRIVATE
     plugins/native/include
     ${imgui_SOURCE_DIR}
 )
-target_link_libraries(nwras-example-hello PRIVATE imgui_lib)
 set_target_properties(nwras-example-hello PROPERTIES
     PREFIX ""
     OUTPUT_NAME "hello_plugin"
