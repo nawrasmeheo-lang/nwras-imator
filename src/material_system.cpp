@@ -20,7 +20,7 @@ bool NwrasValidateTexture(const NwrasTexture2D& t,std::string* error){
     }
     return true;
 }
-bool NwrasValidateMaterial(const NwrasMaterial& m,std::string* error){
+bool NwrasValidateMaterial(const NwrasSurfaceMaterial& m,std::string* error){
     const auto& c=m.baseColor;
     if(!Finite(c.r)||!Finite(c.g)||!Finite(c.b)||!Finite(c.a)||
        c.r<0||c.r>1||c.g<0||c.g>1||c.b<0||c.b>1||c.a<0||c.a>1||
