@@ -40,6 +40,15 @@ typedef struct NwrasCommandV1 {
     void (*execute)(void* user_data);
     void* user_data;
 } NwrasCommandV1;
+typedef struct NwrasMenuItemV1 {
+    uint32_t struct_size;
+    const char* menu;
+    const char* id;
+    const char* label;
+    const char* shortcut;
+    void (*execute)(void* user_data);
+    void* user_data;
+} NwrasMenuItemV1;
 typedef struct NwrasHostApiV1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -48,6 +57,8 @@ typedef struct NwrasHostApiV1 {
     void (*log_error)(void* host_context, const char* message);
     int32_t (*register_panel)(void* host_context, const NwrasPanelV1* panel);
     int32_t (*register_command)(void* host_context, const NwrasCommandV1* command);
+    /* Optional tail field; check host_api->struct_size before use. */
+    int32_t (*register_menu_item)(void* host_context, const NwrasMenuItemV1* item);
 } NwrasHostApiV1;
 typedef struct NwrasPluginInfoV1 {
     uint32_t abi_version;
