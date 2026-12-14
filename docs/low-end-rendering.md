@@ -26,6 +26,7 @@ The viewport now consumes the actual mesh components in `NwrasScene`:
 - Uses a per-pixel depth buffer so nearer surfaces win independently of triangle submission order.
 - Uploads the small software-rendered image as an OpenGL texture and displays it in Dear ImGui.
 - Highlights the selected mesh with the current selection tint.
+- Supports CPU ray/triangle object picking from a left click in the viewport, using the same orbit camera and perspective projection as the rasterizer.
 
 The raster target is capped at 480 pixels on its long side (with a minimum short side
 of 180 pixels). This is a deliberately conservative first pass for older integrated
@@ -37,7 +38,7 @@ This is a **software solid-preview rasterizer**, not yet a complete production 3
 renderer. It currently has flat per-triangle shading and a simple fixed camera/light.
 It does not yet implement perspective-correct attribute interpolation, material or
 texture sampling, shadows, physically based lighting, camera-component navigation,
-object picking, transform gizmos, or animation evaluation. The viewport texture is
+transform gizmos, or animation evaluation. The viewport texture is
 uploaded each frame, and the framebuffer is allocated per render call; these are
 known optimization opportunities.
 
@@ -48,8 +49,7 @@ implemented by this viewport milestone.
 
 1. Add independent rasterizer tests for depth occlusion, near-plane clipping, and
    projection edge cases.
-2. Move viewport camera position/orbit/pan/zoom into explicit camera state and add
-   object picking.
+2. Add Move/Rotate/Scale transform gizmos with axis constraints and drag interaction.
 3. Reuse framebuffer/depth storage and update the GL texture without reallocating it
    every frame.
 4. Add material data and a conservative texture/shading path.
