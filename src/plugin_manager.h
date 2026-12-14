@@ -13,6 +13,7 @@ public:
     ~NwrasPluginManager();
     void Scan();
     bool InstallFromFolder(const std::string& sourceFolder);
+    bool Uninstall(std::size_t index);
     bool Load(std::size_t index);
     void Unload(std::size_t index);
     void DrawRegisteredUI();
