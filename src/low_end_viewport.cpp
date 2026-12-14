@@ -220,3 +220,58 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
     }
     return true;
 }
+
+
+bool PickNwrasSceneMesh(const NwrasScene& scene,float yawRadians,float pitchRadians,
+    float targetX,float targetY,float targetZ,float cameraDistance,
+    int width,int height,float pixelX,float pixelY,NwrasEntityId& pickedEntity) {
+    if(width<1||height<1||cameraDistance<=0.0f||pixelX<0.0f||pixelY<0.0f||
+       pixelX>=width||pixelY>=height)return false;
+    const float focal=3.4f*static_cast<float>(std::min(width,height))*0.62f;
+    if(focal<=0.0f)return false;
+    Point3 rayOrigin={0.0f,0.0f,cameraDistance};
+    Point3 rayDirection={(pixelX-width*0.5f)/focal,
+                         -(pixelY-height*0.5f)/focal,-1.0f};
+    const float rayLength=std::sqrt(Dot(rayDirection,rayDirection));
+    rayDirection={rayDirection.x/rayLength,rayDirection.y/rayLength,rayDirection.z/rayLength};
+    float nearest=std::numeric_limits<float>::infinity();
+    NwrasEntityId nearestEntity=NWrasInvalidEntity;
+    for(const auto entity:scene.MeshEntities()) {
+        const auto* node=scene.Graph().Find(entity);
+        const auto* renderer=scene.MeshRenderer(entity);
+        if(!node||!node->enabled||!renderer||!renderer->visible)continue;
+        const auto* mesh=scene.MeshAsset(renderer->mesh);
+        if(!mesh)continue;
+        const auto world=scene.Graph().WorldMatrix(entity);
+        for(std::size_t i=0;i+2<mesh->indices.size();i+=3) {
+            const auto ia=mesh->indices[i],ib=mesh->indices[i+1],ic=mesh->indices[i+2];
+            if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
+            Point3 v[3];
+            const std::uint32_t indices[3]={ia,ib,ic};
+            for(int k=0;k<3;++k) {
+                const Point3 wp=TransformScenePoint(world,mesh->vertices[indices[k]].position);
+                v[k]=Rotate({wp.x-targetX,wp.y-targetY,wp.z-targetZ},yawRadians,pitchRadians);
+            }
+            const Point3 edge1=Sub(v[1],v[0]),edge2=Sub(v[2],v[0]);
+            const Point3 pvec=Cross(rayDirection,edge2);
+            const float determinant=Dot(edge1,pvec);
+            if(std::fabs(determinant)<1.0e-7f)continue;
+            const float inverse=1.0f/determinant;
+            const Point3 tvec=Sub(rayOrigin,v[0]);
+            const float u=Dot(tvec,pvec)*inverse;
+            if(u<0.0f||u>1.0f)continue;
+            const Point3 qvec=Cross(tvec,edge1);
+            const float vCoord=Dot(rayDirection,qvec)*inverse;
+            if(vCoord<0.0f||u+vCoord>1.0f)continue;
+            const float distance=Dot(edge2,qvec)*inverse;
+            if(distance<=0.0f||distance>=nearest)continue;
+            const float hitZ=rayOrigin.z+rayDirection.z*distance;
+            if(cameraDistance-hitZ<0.15f)continue;
+            nearest=distance;
+            nearestEntity=entity;
+        }
+    }
+    if(nearestEntity==NWrasInvalidEntity)return false;
+    pickedEntity=nearestEntity;
+    return true;
+}
