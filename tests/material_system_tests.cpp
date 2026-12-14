@@ -21,7 +21,7 @@ int main(){
         assert(loaded.rgba[0]==255&&loaded.rgba[1]==0&&loaded.rgba[4]==0&&loaded.rgba[5]==255);
         std::remove(path);
     }
-    NwrasMaterial material;assert(NwrasValidateMaterial(material));
+    NwrasSurfaceMaterial material;assert(NwrasValidateMaterial(material));
     material.roughness=std::numeric_limits<float>::quiet_NaN();
     assert(!NwrasValidateMaterial(material));
     texture.rgba.pop_back();assert(!NwrasValidateTexture(texture));
