@@ -114,6 +114,41 @@ int32_t NwrasPluginManager::RegisterMenuItem(void* ctx,const NwrasMenuItemV1* it
     self->menuItems_.push_back({self->initializingPluginId_,item->menu,item->id,item->label,
         item->shortcut?item->shortcut:"",item->execute,item->user_data}); return 0;
 }
+bool NwrasPluginManager::InstallFromFolder(const std::string& sourceFolder) {
+    lastError_.clear();
+    std::error_code ec;
+    const fs::path source = fs::weakly_canonical(fs::path(sourceFolder), ec);
+    if (ec || !fs::is_directory(source, ec)) { lastError_ = "Selected package folder does not exist."; return false; }
+    const fs::path manifest = source / "manifest.json";
+    if (!fs::is_regular_file(manifest, ec)) { lastError_ = "Package is missing manifest.json."; return false; }
+    std::ifstream in(manifest);
+    const std::string json((std::istreambuf_iterator<char>(in)), {});
+    const std::string id = JsonString(json, "id");
+    const std::string name = JsonString(json, "name");
+    const std::string version = JsonString(json, "version");
+    const std::string entry = JsonString(json, "entry");
+    if (id.empty() || name.empty() || version.empty() || entry.empty() ||
+        id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") != std::string::npos ||
+        id.find('/') != std::string::npos || id.find('\\') != std::string::npos) {
+        lastError_ = "Package manifest has invalid or unsafe identity fields."; return false;
+    }
+    fs::path root;
+#ifdef _WIN32
+    if (const char* home = std::getenv("USERPROFILE")) root = fs::path(home) / ".nwras-imator" / "plugins";
+#else
+    if (const char* home = std::getenv("HOME")) root = fs::path(home) / ".nwras-imator" / "plugins";
+#endif
+    if (root.empty()) { lastError_ = "Could not determine the user plugin directory."; return false; }
+    fs::create_directories(root, ec);
+    if (ec) { lastError_ = "Could not create the user plugin directory: " + ec.message(); return false; }
+    const fs::path destination = root / id;
+    if (fs::exists(destination, ec)) { lastError_ = "An extension with this ID is already installed. Remove it before replacing."; return false; }
+    fs::copy(source, destination, fs::copy_options::recursive, ec);
+    if (ec) { lastError_ = "Package copy failed: " + ec.message(); return false; }
+    Scan();
+    return true;
+}
+
 void NwrasPluginManager::Scan(){
     for(std::size_t i=0;i<libraries_.size();++i)Unload(i);
     plugins_.clear();libraries_.clear();panels_.clear();commands_.clear();menuItems_.clear();lastError_.clear();
