@@ -61,3 +61,14 @@ add_custom_command(TARGET nwras-example-hello POST_BUILD
         "${CMAKE_SOURCE_DIR}/plugins/examples/cpp/manifest.json"
         "${CMAKE_BINARY_DIR}/plugins/examples/cpp/manifest.json"
 )
+
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(nwras-render-scene-tests
+        tests/render_scene_tests.cpp
+        src/render_scene.cpp
+    )
+    target_include_directories(nwras-render-scene-tests PRIVATE src)
+    add_test(NAME render-scene-validation COMMAND nwras-render-scene-tests)
+endif()
