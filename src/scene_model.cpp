@@ -55,7 +55,7 @@ NwrasTextureId NwrasScene::CreateTexture(const NwrasTexture2D& texture){
  if(!NwrasValidateTexture(texture)||nextTexture_==NWrasInvalidTexture)return NWrasInvalidTexture;
  const auto id=nextTexture_++;textures_.emplace(id,texture);return id;
 }
-NwrasMaterialId NwrasScene::CreateMaterial(const NwrasMaterial& material){
+NwrasMaterialId NwrasScene::CreateMaterial(const NwrasSurfaceMaterial& material){
  if(!NwrasValidateMaterial(material)||nextMaterial_==NWrasInvalidMaterial)return NWrasInvalidMaterial;
  if(material.baseColorTexture!=NWrasInvalidTexture&&!Texture(material.baseColorTexture))return NWrasInvalidMaterial;
  const auto id=nextMaterial_++;materials_.emplace(id,material);return id;
@@ -65,8 +65,8 @@ bool NwrasScene::SetMaterial(NwrasEntityId entity,NwrasMaterialId material){
  if(it==meshRenderers_.end()||(material!=NWrasInvalidMaterial&&materials_.find(material)==materials_.end()))return false;
  it->second.material=material;return true;
 }
-NwrasMaterial* NwrasScene::Material(NwrasMaterialId id){auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;}
-const NwrasMaterial* NwrasScene::Material(NwrasMaterialId id)const{
+NwrasSurfaceMaterial* NwrasScene::Material(NwrasMaterialId id){auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;}
+const NwrasSurfaceMaterial* NwrasScene::Material(NwrasMaterialId id)const{
  auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;
 }
 const NwrasTexture2D* NwrasScene::Texture(NwrasTextureId id)const{
