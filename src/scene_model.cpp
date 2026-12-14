@@ -50,6 +50,27 @@ bool NwrasScene::RemoveMesh(NwrasEntityId entity){
  for(const auto& item:meshRenderers_)if(item.second.mesh==asset){used=true;break;}
  if(!used)meshes_.erase(asset);return true;
 }
+
+NwrasTextureId NwrasScene::CreateTexture(const NwrasTexture2D& texture){
+ if(!NwrasValidateTexture(texture)||nextTexture_==NWrasInvalidTexture)return NWrasInvalidTexture;
+ const auto id=nextTexture_++;textures_.emplace(id,texture);return id;
+}
+NwrasMaterialId NwrasScene::CreateMaterial(const NwrasMaterial& material){
+ if(!NwrasValidateMaterial(material)||nextMaterial_==NWrasInvalidMaterial)return NWrasInvalidMaterial;
+ if(material.baseColorTexture!=NWrasInvalidTexture&&!Texture(material.baseColorTexture))return NWrasInvalidMaterial;
+ const auto id=nextMaterial_++;materials_.emplace(id,material);return id;
+}
+bool NwrasScene::SetMaterial(NwrasEntityId entity,NwrasMaterialId material){
+ auto it=meshRenderers_.find(entity);
+ if(it==meshRenderers_.end()||(material!=NWrasInvalidMaterial&&materials_.find(material)==materials_.end()))return false;
+ it->second.material=material;return true;
+}
+const NwrasMaterial* NwrasScene::Material(NwrasMaterialId id)const{
+ auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;
+}
+const NwrasTexture2D* NwrasScene::Texture(NwrasTextureId id)const{
+ auto it=textures_.find(id);return it==textures_.end()?nullptr:&it->second;
+}
 bool NwrasScene::SetMeshVisible(NwrasEntityId entity,bool visible){auto it=meshRenderers_.find(entity);if(it==meshRenderers_.end())return false;it->second.visible=visible;return true;}
 bool NwrasScene::AddCamera(const NwrasCameraComponent& c){
  if(!graph_.Find(c.entity)||!std::isfinite(c.verticalFovDegrees)||c.verticalFovDegrees<=1||c.verticalFovDegrees>=179||
@@ -66,4 +87,4 @@ const NwrasMeshData* NwrasScene::MeshAsset(NwrasMeshAssetId id)const{auto i=mesh
 const NwrasCameraComponent* NwrasScene::Camera(NwrasEntityId id)const{auto i=cameras_.find(id);return i==cameras_.end()?nullptr:&i->second;}
 const NwrasLightComponent* NwrasScene::Light(NwrasEntityId id)const{auto i=lights_.find(id);return i==lights_.end()?nullptr:&i->second;}
 std::vector<NwrasEntityId> NwrasScene::MeshEntities()const{std::vector<NwrasEntityId> r;r.reserve(meshRenderers_.size());for(const auto& p:meshRenderers_)r.push_back(p.first);std::sort(r.begin(),r.end());return r;}
-void NwrasScene::Clear(){graph_.Clear();meshes_.clear();meshRenderers_.clear();cameras_.clear();lights_.clear();nextMeshAsset_=1;}
+void NwrasScene::Clear(){graph_.Clear();meshes_.clear();meshRenderers_.clear();textures_.clear();materials_.clear();cameras_.clear();lights_.clear();nextMeshAsset_=1;nextTexture_=1;nextMaterial_=1;}
