@@ -7,6 +7,7 @@
 #include "plugin_manager.h"
 #include "render_backend.h"
 #include "low_end_viewport.h"
+#include "scene_model.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -73,6 +74,44 @@ bool gShowEditorReference = false;
 bool gShowPluginManager = false;
 bool gShowRenderSettings = false;
 NwrasPluginManager gPluginManager;
+NwrasScene gScene;
+NwrasEntityId gSceneRoot = NWrasInvalidEntity;
+NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
+void InitializeDefaultScene() {
+    gScene.Clear();
+    gSceneRoot = gScene.CreateEntity("Scene Collection");
+    const auto camera = gScene.CreateEntity("Camera", gSceneRoot);
+    gScene.AddCamera({camera, 50.0f, 0.1f, 1000.0f, true});
+    const auto cube = gScene.CreatePrimitiveEntity("Cube", gSceneRoot);
+    const auto light = gScene.CreateEntity("Light", gSceneRoot);
+    gScene.AddLight({light, NwrasLightComponent::Type::Directional, {1.0f,0.94f,0.82f}, 2.0f, 100.0f});
+    gSelectedEntity = cube.success ? cube.entity : camera;
+}
+void AddScenePrimitive(const char* type) {
+    const auto result = gScene.CreatePrimitiveEntity(type, gSceneRoot);
+    if (result.success) gSelectedEntity = result.entity;
+}
+void DrawSceneNode(NwrasEntityId id) {
+    const auto* node = gScene.Graph().Find(id);
+    if (!node) return;
+    const auto children = gScene.Graph().ChildrenOf(id);
+    const bool hasChildren = !children.empty();
+    const bool match = gOutlinerFilter[0] == 0 || std::strstr(node->name.c_str(), gOutlinerFilter) != nullptr;
+    bool childMatch = false;
+    if (!match && hasChildren) for (auto child : children) {
+        const auto* item = gScene.Graph().Find(child);
+        if (item && std::strstr(item->name.c_str(), gOutlinerFilter)) { childMatch = true; break; }
+    }
+    if (!match && !childMatch) return;
+    ImGui::PushID(static_cast<int>(id));
+    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | (gSelectedEntity == id ? ImGuiTreeNodeFlags_Selected : 0);
+    if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+    const bool open = ImGui::TreeNodeEx(node->name.c_str(), flags);
+    if (ImGui::IsItemClicked()) gSelectedEntity = id;
+    if (hasChildren && open) { for (auto child : children) DrawSceneNode(child); ImGui::TreePop(); }
+    ImGui::PopID();
+}
+
 NwrasRenderBackendRegistry gRenderBackends;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
@@ -533,102 +572,72 @@ void DrawOutliner() {
     if (!DrawEditorTypeSelector("Outliner", &gOutlinerEditor, 5)) { ImGui::End(); return; }
     ImGui::TextDisabled("SCENE HIERARCHY");
     ImGui::SameLine();
-    ImGui::SetCursorPosX(std::max(100.0f, ImGui::GetWindowWidth() - 65.0f));
-    if (ImGui::SmallButton("+")) {}
-    ImGui::SameLine();
-    if (ImGui::SmallButton("...")) ImGui::OpenPopup("OutlinerOptions");
-    if (ImGui::BeginPopup("OutlinerOptions")) {
-        ImGui::MenuItem("Show Hidden"); ImGui::MenuItem("Sort Alphabetically");
-        ImGui::MenuItem("Sync Selection"); ImGui::EndPopup();
+    if (ImGui::SmallButton("+ Add")) ImGui::OpenPopup("AddSceneEntity");
+    if (ImGui::BeginPopup("AddSceneEntity")) {
+        if (ImGui::BeginMenu("Mesh")) {
+            if (ImGui::MenuItem("Cube")) AddScenePrimitive("Cube");
+            if (ImGui::MenuItem("Plane")) AddScenePrimitive("Plane");
+            if (ImGui::MenuItem("UV Sphere")) AddScenePrimitive("UV Sphere");
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem("Camera")) {
+            auto id=gScene.CreateEntity("Camera",gSceneRoot);
+            if (gScene.AddCamera({id,50.0f,0.1f,1000.0f,false})) gSelectedEntity=id;
+        }
+        if (ImGui::MenuItem("Point Light")) {
+            auto id=gScene.CreateEntity("Point Light",gSceneRoot);
+            if (gScene.AddLight({id,NwrasLightComponent::Type::Point,{1,1,1},1.0f,10.0f})) gSelectedEntity=id;
+        }
+        ImGui::EndPopup();
     }
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##OutlinerFilter", "Search objects...", gOutlinerFilter, sizeof(gOutlinerFilter));
-    ImGui::Spacing();
-    ImGui::TextDisabled("COLLECTIONS");
+    ImGui::InputTextWithHint("##OutlinerFilter","Search objects...",gOutlinerFilter,sizeof(gOutlinerFilter));
+    ImGui::Spacing(); ImGui::TextDisabled("COLLECTIONS"); ImGui::Separator();
+    if (gSceneRoot != NWrasInvalidEntity) DrawSceneNode(gSceneRoot);
     ImGui::Separator();
-    if (ImGui::TreeNodeEx("Scene Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
-        if (ImGui::TreeNodeEx("Collection", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
-            const char* icons[] = {"[CAM]", "[MESH]", "[LGT]"};
-            const char* types[] = {"Camera", "Mesh", "Light"};
-            for (int i = 0; i < 3; ++i) {
-                ImGui::PushID(i);
-                char searchText[96];
-                std::snprintf(searchText, sizeof(searchText), "%s %s", types[i], gObjects[i]);
-                bool visible = gOutlinerFilter[0] == '\0' ||
-                    std::strstr(searchText, gOutlinerFilter) != nullptr;
-                if (visible) {
-                    ImGui::Indent(8.0f);
-                    ImGui::PushStyleColor(ImGuiCol_Text, i == 1 ? ImVec4(0.45f,0.72f,0.92f,1.0f) :
-                                                               i == 0 ? ImVec4(0.92f,0.66f,0.36f,1.0f) : ImVec4(0.55f,0.78f,0.58f,1.0f));
-                    ImGui::TextUnformatted(icons[i]);
-                    ImGui::PopStyleColor();
-                    ImGui::SameLine();
-                    if (ImGui::Selectable(gObjects[i], gSelectedObject == i, 0, ImVec2(0, 25)))
-                        gSelectedObject = i;
-                    ImGui::Unindent(8.0f);
-                }
-                ImGui::PopID();
-            }
-            ImGui::TreePop();
-        }
-        ImGui::TreePop();
-    }
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 5.0f);
-    ImGui::Separator();
-    ImGui::TextDisabled("3 OBJECTS  |  1 COLLECTION");
+    ImGui::TextDisabled("%d ENTITIES  |  %d MESH ASSETS",static_cast<int>(gScene.EntityCount()),static_cast<int>(gScene.MeshAssetCount()));
     ImGui::End();
 }
 void DrawProperties() {
     if (!gShowProperties) return;
     ImGui::Begin("Properties");
     if (!DrawEditorTypeSelector("Properties", &gPropertiesEditor, 6)) { ImGui::End(); return; }
-    ImGui::TextDisabled("ACTIVE OBJECT");
-    ImGui::Text("%s", gObjects[gSelectedObject]);
-    ImGui::Separator();
+    NwrasSceneNode* node=gScene.Graph().Find(gSelectedEntity);
+    if (!node) { ImGui::TextDisabled("NO OBJECT SELECTED"); ImGui::End(); return; }
+    ImGui::TextDisabled("ACTIVE OBJECT  |  ENTITY %u",node->id);
+    ImGui::Text("%s",node->name.c_str()); ImGui::Separator();
     if (ImGui::BeginTabBar("PropertyTabs")) {
         if (ImGui::BeginTabItem("Item")) {
-            ImGui::TextDisabled(gWorkspace == 4 ? "MATERIAL SETTINGS" : gWorkspace == 7 ? "OUTPUT SETTINGS" : gWorkspace == 8 ? "COMPOSITOR SETTINGS" : "TRANSFORM");
-            ImGui::Separator();
-            if (ImGui::CollapsingHeader("Location", ImGuiTreeNodeFlags_DefaultOpen)) {
-                float location[3] = {0.0f, 0.0f, 0.0f};
-                ImGui::DragFloat3("##Location", location, 0.1f, 0.0f, 0.0f, "%.3f");
+            ImGui::TextDisabled("TRANSFORM");
+            float pos[3]={node->local.position.x,node->local.position.y,node->local.position.z};
+            if (ImGui::DragFloat3("Location",pos,0.05f,0.0f,0.0f,"%.3f")) {
+                auto t=node->local; t.position={pos[0],pos[1],pos[2]}; gScene.SetEntityTransform(node->id,t);
             }
-            if (ImGui::CollapsingHeader("Rotation", ImGuiTreeNodeFlags_DefaultOpen)) {
-                float rotation[3] = {0.0f, 0.0f, 0.0f};
-                ImGui::DragFloat3("##Rotation", rotation, 1.0f, 0.0f, 0.0f, "%.1f°");
+            float scale[3]={node->local.scale.x,node->local.scale.y,node->local.scale.z};
+            if (ImGui::DragFloat3("Scale",scale,0.01f,0.001f,1000.0f,"%.3f")) {
+                auto t=node->local; t.scale={scale[0],scale[1],scale[2]}; gScene.SetEntityTransform(node->id,t);
             }
-            if (ImGui::CollapsingHeader("Scale", ImGuiTreeNodeFlags_DefaultOpen)) {
-                float scale[3] = {1.0f, 1.0f, 1.0f};
-                ImGui::DragFloat3("##Scale", scale, 0.01f, 0.0f, 0.0f, "%.3f");
+            if (const auto* component=gScene.MeshRenderer(node->id)) {
+                bool visible=component->visible;
+                if (ImGui::Checkbox("Visible",&visible)) gScene.SetMeshVisible(node->id,visible);
+                const auto* mesh=gScene.MeshAsset(component->mesh);
+                if (mesh) { ImGui::TextDisabled("MESH DATA"); ImGui::BulletText("Vertices: %d",static_cast<int>(mesh->vertices.size())); ImGui::BulletText("Triangles: %d",static_cast<int>(mesh->indices.size()/3)); }
+            }
+            if (const auto* camera=gScene.Camera(node->id)) {
+                ImGui::Separator(); ImGui::TextDisabled("CAMERA");
+                ImGui::Text("Vertical FOV: %.1f",camera->verticalFovDegrees);
+                ImGui::Text("Clip: %.2f - %.1f",camera->nearClip,camera->farClip);
+                ImGui::TextUnformatted(camera->primary?"Primary camera":"Camera");
+            }
+            if (const auto* light=gScene.Light(node->id)) {
+                ImGui::Separator(); ImGui::TextDisabled("LIGHT");
+                ImGui::Text("Type: %s",light->type==NwrasLightComponent::Type::Directional?"Directional":light->type==NwrasLightComponent::Type::Spot?"Spot":"Point");
+                ImGui::Text("Intensity: %.2f",light->intensity); ImGui::Text("Range: %.2f",light->range);
             }
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Tool")) {
-            ImGui::TextDisabled("ACTIVE TOOL");
-            ImGui::Separator();
-            ImGui::TextUnformatted(gTools[gTool]);
-            ImGui::Spacing();
-            ImGui::TextDisabled("TOOL CONTEXT");
-            ImGui::BulletText("Workspace: %s", gWorkspaces[gWorkspace]);
-            ImGui::BulletText("Mode: %s", gWorkspaceModes[gWorkspace]);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("View")) {
-            ImGui::TextDisabled("VIEWPORT OVERLAYS");
-            ImGui::Separator();
-            ImGui::Checkbox("Show Grid", &gShowGrid);
-            ImGui::Checkbox("Show Axes", &gShowAxes);
-            ImGui::Checkbox("Show Overlays", &gShowOverlays);
-            ImGui::Checkbox("Statistics", &gShowStatistics);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Tool Settings")) {
-            ImGui::TextDisabled("TOOL OPTIONS");
-            ImGui::Separator();
-            ImGui::Text("Active: %s", gTools[gTool]);
-            ImGui::Checkbox("Show tool hints", &gShowOverlays);
-            ImGui::EndTabItem();
-        }
+        if (ImGui::BeginTabItem("Tool")) { ImGui::TextUnformatted(gTools[gTool]); ImGui::BulletText("Workspace: %s",gWorkspaces[gWorkspace]); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("View")) { ImGui::Checkbox("Show Grid",&gShowGrid); ImGui::Checkbox("Show Axes",&gShowAxes); ImGui::Checkbox("Show Overlays",&gShowOverlays); ImGui::Checkbox("Statistics",&gShowStatistics); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
     ImGui::End();
@@ -1251,6 +1260,7 @@ int main() {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ApplyTheme();
     gPluginManager.Scan();
+    InitializeDefaultScene();
     LoadEditorAreaTypes();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
