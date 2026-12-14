@@ -75,3 +75,10 @@ struct NwrasRenderScene {
     NwrasCamera camera;
     NwrasVec4 environmentColor{0.05f, 0.05f, 0.05f, 1.0f};
 };
+
+struct NwrasSceneValidation {
+    bool valid = true;
+    std::string error;
+};
+
+NwrasSceneValidation ValidateNwrasRenderScene(const NwrasRenderScene& scene);
