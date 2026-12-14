@@ -8,7 +8,7 @@ This directory defines the extension authoring contract for Nwras-Imator.
 - **Rust:** uses the same native C ABI and shared-library loader; build a `cdylib`.
 - **Python:** manifests can be discovered, but Python execution is not integrated yet.
 
-The extension system is an early local runtime, not a secure sandbox or a full marketplace. Python execution, package installation and updates, publisher signing, and permission enforcement are not implemented.
+The extension system is an early local runtime, not a secure sandbox or a full marketplace. Python execution, package installation and updates, publisher signing, and permission enforcement are not implemented. The manager displays descriptions, declared permissions, and supported platforms, and asks for explicit confirmation before loading a native binary. This confirmation is a trust warning, not a security boundary: declared permissions are informational and native code retains the application's process privileges.
 
 ## Compatibility design
 
@@ -41,7 +41,7 @@ Open **Window → Extension Manager** to rescan, enable, or disable local extens
 
 A native manifest's `entry` names a shared library relative to its extension folder. The library exports `nwras_plugin_init`; `nwras_plugin_shutdown` is optional. The loader checks ABI version, structure size, runtime ID versus manifest ID, and rejects entry paths resolving outside the extension folder. Duplicate extension IDs are marked and cannot be loaded.
 
-The manifest reader is a small metadata reader, not a complete JSON Schema validator. Treat manifests and native libraries as untrusted input.
+The manifest reader is a small metadata reader, not a complete JSON Schema validator. It reads `description`, `permissions`, and `platforms` for display, but does not enforce them. The Enable action opens a confirmation dialog showing publisher, version, install path, and a warning about native-code privileges. Treat manifests and native libraries as untrusted input.
 
 ## Native UI API
 
@@ -82,9 +82,9 @@ Launch the application from the build directory, open **Window → Extension Man
 
 - Native libraries execute inside the application process with the user's permissions. They are **not sandboxed**.
 - Do not load extensions from sources you do not trust.
-- There is no package installer, updater, signature verification, permission enforcement, or online store.
+- There is no package installer, updater, signature verification, permission enforcement, or online store. The manifest permission list is descriptive only; it does not restrict native code.
 - Python manifests are detected but cannot execute.
 - Rust can use the same ABI, but a compiled Rust sample/build target is not included.
 - Automated cross-platform ABI and loader tests are still needed.
 
-Before enabling third-party distribution, add package hash/signature verification, explicit publisher and permission consent, platform/architecture validation, automated tests, and preferably out-of-process execution for untrusted extensions.
+Before enabling third-party distribution, add package hash/signature verification, enforceable capability-based permissions, platform/architecture validation, automated tests, and preferably out-of-process execution for untrusted extensions.
