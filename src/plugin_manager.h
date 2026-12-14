@@ -7,7 +7,6 @@ struct NwrasPluginRecord {
     std::string id, name, version, author, language, entry, folder, status;
     bool loaded = false;
 };
-
 class NwrasPluginManager {
 public:
     NwrasPluginManager();
@@ -15,14 +14,22 @@ public:
     void Scan();
     bool Load(std::size_t index);
     void Unload(std::size_t index);
+    void DrawRegisteredUI();
     const std::vector<NwrasPluginRecord>& Plugins() const { return plugins_; }
     const std::string& LastError() const { return lastError_; }
 private:
     struct LoadedLibrary { void* handle = nullptr; NwrasPluginShutdownV1 shutdown = nullptr; };
+    struct PanelRecord { std::string owner, id, title; NwrasUiCallbackV1 draw = nullptr; void* userData = nullptr; bool open = true; };
+    struct CommandRecord { std::string owner, id, label; NwrasUiCallbackV1 execute = nullptr; void* userData = nullptr; };
     std::vector<NwrasPluginRecord> plugins_;
     std::vector<LoadedLibrary> libraries_;
+    std::vector<PanelRecord> panels_;
+    std::vector<CommandRecord> commands_;
     std::string lastError_;
+    std::string initializingPluginId_;
     NwrasHostApiV1 hostApi_{};
     static void LogInfo(void*, const char*);
     static void LogError(void*, const char*);
+    static int32_t RegisterPanel(void*, const NwrasPanelV1*);
+    static int32_t RegisterCommand(void*, const NwrasCommandV1*);
 };
