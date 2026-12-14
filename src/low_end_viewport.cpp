@@ -116,3 +116,65 @@ void DrawNwrasLowEndCubePreview(
         ImVec2(center.x - 27.0f, center.y + size * 1.18f),
         IM_COL32(184, 190, 201, 220), "Preview Cube");
 }
+
+
+namespace {
+struct ScenePreviewTriangle { ImVec2 p[3]; float depth=0.0f; ImU32 color=IM_COL32(190,100,65,255); };
+Point3 TransformScenePoint(const NwrasMat4& m, const NwrasGeometryVec3& p) {
+    return {m.value[0]*p.x+m.value[4]*p.y+m.value[8]*p.z+m.value[12],
+            m.value[1]*p.x+m.value[5]*p.y+m.value[9]*p.z+m.value[13],
+            m.value[2]*p.x+m.value[6]*p.y+m.value[10]*p.z+m.value[14]};
+}
+ImU32 SceneShade(ImU32 base,float shade) {
+    return IM_COL32(static_cast<int>(((base>>IM_COL32_R_SHIFT)&255)*shade),
+                    static_cast<int>(((base>>IM_COL32_G_SHIFT)&255)*shade),
+                    static_cast<int>(((base>>IM_COL32_B_SHIFT)&255)*shade),255);
+}
+}
+void DrawNwrasSceneMeshPreview(ImDrawList* draw,const NwrasScene& scene,
+    const ImVec2& center,float scale,float yawRadians,float pitchRadians,
+    NwrasEntityId selectedEntity) {
+    if(!draw||scale<1.0f)return;
+    std::vector<ScenePreviewTriangle> triangles;
+    const Point3 light={-0.35f,0.78f,0.52f};
+    constexpr float cameraDistance=8.0f;
+    for(const auto entity:scene.MeshEntities()) {
+        const auto* node=scene.Graph().Find(entity);
+        const auto* renderer=scene.MeshRenderer(entity);
+        if(!node||!node->enabled||!renderer||!renderer->visible)continue;
+        const auto* mesh=scene.MeshAsset(renderer->mesh);
+        if(!mesh)continue;
+        const auto world=scene.Graph().WorldMatrix(entity);
+        const ImU32 base=entity==selectedEntity?IM_COL32(242,153,91,255):IM_COL32(190,104,69,255);
+        for(std::size_t i=0;i+2<mesh->indices.size();i+=3) {
+            const auto ia=mesh->indices[i],ib=mesh->indices[i+1],ic=mesh->indices[i+2];
+            if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
+            Point3 p[3]={
+                Rotate(TransformScenePoint(world,mesh->vertices[ia].position),yawRadians,pitchRadians),
+                Rotate(TransformScenePoint(world,mesh->vertices[ib].position),yawRadians,pitchRadians),
+                Rotate(TransformScenePoint(world,mesh->vertices[ic].position),yawRadians,pitchRadians)};
+            const float d[3]={cameraDistance-p[0].z,cameraDistance-p[1].z,cameraDistance-p[2].z};
+            if(d[0]<=0.15f||d[1]<=0.15f||d[2]<=0.15f)continue;
+            const Point3 normal=Cross(Sub(p[1],p[0]),Sub(p[2],p[0]));
+            const float nl=std::sqrt(std::max(0.0001f,Dot(normal,normal)));
+            const float shade=0.28f+std::max(0.0f,Dot(normal,light)/nl)*0.72f;
+            ScenePreviewTriangle tri;tri.depth=(d[0]+d[1]+d[2])/3.0f;tri.color=SceneShade(base,shade);
+            bool valid=true;
+            for(int v=0;v<3;++v) {
+                const float perspective=3.4f/d[v];
+                tri.p[v]=ImVec2(center.x+p[v].x*scale*perspective,center.y-p[v].y*scale*perspective);
+                if(!std::isfinite(tri.p[v].x)||!std::isfinite(tri.p[v].y))valid=false;
+            }
+            if(valid)triangles.push_back(tri);
+        }
+    }
+    // Painter sorting is an interim fallback until the depth-buffer viewport stage.
+    std::stable_sort(triangles.begin(),triangles.end(),[](const auto& a,const auto& b){return a.depth>b.depth;});
+    for(const auto& tri:triangles) {
+        draw->AddTriangleFilled(tri.p[0],tri.p[1],tri.p[2],tri.color);
+        const ImU32 edge=IM_COL32(29,25,25,220);
+        draw->AddLine(tri.p[0],tri.p[1],edge,1.0f);draw->AddLine(tri.p[1],tri.p[2],edge,1.0f);
+        draw->AddLine(tri.p[2],tri.p[0],edge,1.0f);
+    }
+    if(triangles.empty())draw->AddText(ImVec2(center.x-65.0f,center.y),IM_COL32(170,177,188,255),"No visible mesh");
+}
