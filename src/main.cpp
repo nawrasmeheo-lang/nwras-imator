@@ -1076,12 +1076,22 @@ void DrawInterfaceFinishing() {
 }
 
 void DrawPluginManager() {
+    static int pendingExtension = -1;
+    static char packageFolder[512] = "";
     if (!gShowPluginManager) return;
     ImGui::SetNextWindowSize(ImVec2(650, 430), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Extension Manager", &gShowPluginManager)) {
         ImGui::TextDisabled("LOCAL EXTENSIONS  |  NATIVE ABI V1");
         ImGui::SameLine();
         if (ImGui::Button("Rescan")) gPluginManager.Scan();
+        ImGui::Separator();
+        ImGui::TextDisabled("INSTALL LOCAL PACKAGE");
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##ExtensionPackageFolder", "Path to extension folder containing manifest.json", packageFolder, sizeof(packageFolder));
+        if (ImGui::Button("Install from Folder")) { if (gPluginManager.InstallFromFolder(packageFolder)) packageFolder[0] = 0; }
+        ImGui::SameLine();
+        if (ImGui::Button("Clear")) packageFolder[0] = 0;
+        ImGui::TextDisabled("Local installer. Online catalog and downloads are not connected yet.");
         ImGui::Separator();
         ImGui::TextWrapped("Place each extension in plugins/<folder>/ with a manifest.json. Native C++ and Rust shared libraries can be loaded; Python entries are detected but require a Python runtime that is not included yet.");
         ImGui::Spacing();
@@ -1093,6 +1103,7 @@ void DrawPluginManager() {
             ImGui::BeginGroup();
             ImGui::Text("%s  (%s)", p.name.c_str(), p.version.c_str());
             ImGui::TextDisabled("%s  |  %s  |  %s", p.id.c_str(), p.language.c_str(), p.author.c_str());
+            if (!p.description.empty()) ImGui::TextWrapped("%s", p.description.c_str());
             ImGui::TextDisabled("%s", p.status.c_str());
             ImGui::EndGroup();
             ImGui::SameLine();
