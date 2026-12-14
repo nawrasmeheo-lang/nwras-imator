@@ -1,6 +1,7 @@
 #pragma once
 
 #include "imgui.h"
+#include "scene_model.h"
 
 // Lightweight CPU-projected solid preview for legacy GPUs.
 // This is a viewport fallback/demo primitive, not a replacement for a full
@@ -12,3 +13,8 @@ void DrawNwrasLowEndCubePreview(
     float size,
     float yawRadians,
     float pitchRadians);
+
+// Draw actual scene mesh components in the lightweight CPU viewport.
+void DrawNwrasSceneMeshPreview(ImDrawList* draw, const NwrasScene& scene,
+    const ImVec2& center, float scale, float yawRadians, float pitchRadians,
+    NwrasEntityId selectedEntity);
