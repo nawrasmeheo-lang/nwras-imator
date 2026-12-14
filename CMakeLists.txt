@@ -65,7 +65,7 @@ add_custom_command(TARGET nwras-example-hello POST_BUILD
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(nwras-render-scene-tests
+    add_executable(nwras-render-backend-tests\n        tests/render_backend_tests.cpp\n        src/render_backend.cpp\n    )\n    target_include_directories(nwras-render-backend-tests PRIVATE src)\n    add_test(NAME render-backend-registry COMMAND nwras-render-backend-tests)\n\n    add_executable(nwras-render-scene-tests
         tests/render_scene_tests.cpp
         src/render_scene.cpp
     )
