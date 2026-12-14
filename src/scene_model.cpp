@@ -16,19 +16,20 @@ bool NwrasScene::DestroyEntity(NwrasEntityId entity){
  cameras_.erase(entity);lights_.erase(entity);return graph_.DestroyNode(entity);
 }
 bool NwrasScene::SetEntityTransform(NwrasEntityId entity,const NwrasCoreTransform& t){return graph_.SetLocalTransform(entity,t);}
-NwrasGeometryResult NwrasScene::CreatePrimitiveEntity(const std::string& primitive,NwrasEntityId parent){
+NwrasScenePrimitiveResult NwrasScene::CreatePrimitiveEntity(const std::string& primitive,NwrasEntityId parent){
+ NwrasScenePrimitiveResult result;
  NwrasGeometryResult r;
  if(primitive=="Cube"||primitive=="cube")r=NwrasCreateCube();
  else if(primitive=="Plane"||primitive=="plane")r=NwrasCreatePlane();
  else if(primitive=="UV Sphere"||primitive=="Sphere"||primitive=="sphere"||primitive=="uv_sphere")r=NwrasCreateUvSphere();
- else{r.error="Unknown primitive type.";return r;}
- if(!r.success)return r;
+ else{result.error="Unknown primitive type.";return result;}
+ if(!r.success){result.error=r.error;return result;}
  const auto entity=CreateEntity(r.mesh.name,parent);
  if(entity==NWrasInvalidEntity||!AttachMesh(entity,r.mesh)){
   if(entity!=NWrasInvalidEntity)DestroyEntity(entity);
-  r.success=false;r.error="Could not create primitive entity.";
+  result.error="Could not create primitive entity.";return result;
  }
- return r;
+ result.success=true;result.entity=entity;return result;
 }
 bool NwrasScene::AttachMesh(NwrasEntityId entity,const NwrasMeshData& mesh){
  if(!graph_.Find(entity))return false;std::string error;if(!NwrasValidateMesh(mesh,&error))return false;
