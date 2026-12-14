@@ -61,6 +61,7 @@ NwrasPluginManager::NwrasPluginManager() {
     hostApi_.host_context=this;
     hostApi_.log_info=&LogInfo; hostApi_.log_error=&LogError;
     hostApi_.register_panel=&RegisterPanel; hostApi_.register_command=&RegisterCommand;
+    hostApi_.register_menu_item=&RegisterMenuItem;
     uiApi_.abi_version=NWRAS_PLUGIN_ABI_VERSION; uiApi_.struct_size=sizeof(uiApi_);
     uiApi_.text=&UiText; uiApi_.button=&UiButton; uiApi_.separator=&UiSeparator;
     uiApi_.checkbox=&UiCheckbox; uiApi_.input_int=&UiInputInt;
@@ -94,9 +95,17 @@ int32_t NwrasPluginManager::RegisterCommand(void* ctx,const NwrasCommandV1* c){
     for(const auto& x:self->commands_)if(x.owner==self->initializingPluginId_&&x.id==c->id)return 2;
     self->commands_.push_back({self->initializingPluginId_,c->id,c->label,c->execute,c->user_data}); return 0;
 }
+int32_t NwrasPluginManager::RegisterMenuItem(void* ctx,const NwrasMenuItemV1* item){
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||self->initializingPluginId_.empty()||!item||item->struct_size<sizeof(NwrasMenuItemV1)||
+       !item->menu||!item->id||!item->label||!item->execute)return 1;
+    for(const auto& x:self->menuItems_)if(x.owner==self->initializingPluginId_&&x.id==item->id)return 2;
+    self->menuItems_.push_back({self->initializingPluginId_,item->menu,item->id,item->label,
+        item->shortcut?item->shortcut:"",item->execute,item->user_data}); return 0;
+}
 void NwrasPluginManager::Scan(){
     for(std::size_t i=0;i<libraries_.size();++i)Unload(i);
-    plugins_.clear();libraries_.clear();lastError_.clear();
+    plugins_.clear();libraries_.clear();panels_.clear();commands_.clear();menuItems_.clear();lastError_.clear();
     std::vector<fs::path> roots{fs::current_path()/"plugins"};
     if(const char* home=std::getenv("HOME"))roots.emplace_back(fs::path(home)/".nwras-imator"/"plugins");
 #ifdef _WIN32
@@ -156,6 +165,7 @@ bool NwrasPluginManager::Load(std::size_t index){
         if(lastError_.empty())lastError_="Plugin initialization failed or ABI/manifest identity mismatch.";
         panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==p.id;}),panels_.end());
         commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==p.id;}),commands_.end());
+        menuItems_.erase(std::remove_if(menuItems_.begin(),menuItems_.end(),[&](const auto&x){return x.owner==p.id;}),menuItems_.end());
         if(shutdown){try{shutdown();}catch(...){}}CloseLibrary(handle);p.status=lastError_;return false;
     }
     libraries_[index]={handle,shutdown};p.loaded=true;p.status="Loaded";lastError_.clear();return true;
@@ -165,6 +175,7 @@ void NwrasPluginManager::Unload(std::size_t index){
     const std::string owner=index<plugins_.size()?plugins_[index].id:std::string();
     panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==owner;}),panels_.end());
     commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==owner;}),commands_.end());
+    menuItems_.erase(std::remove_if(menuItems_.begin(),menuItems_.end(),[&](const auto&x){return x.owner==owner;}),menuItems_.end());
     if(libraries_[index].shutdown){try{libraries_[index].shutdown();}catch(...){lastError_="Exception in extension shutdown callback.";}}
     CloseLibrary(libraries_[index].handle);libraries_[index]={};
     if(index<plugins_.size()){plugins_[index].loaded=false;plugins_[index].status="Disabled";}
@@ -177,5 +188,21 @@ void NwrasPluginManager::DrawRegisteredUI(){
     if(!commands_.empty()){
         if(ImGui::Begin("Extension Commands")){for(auto& c:commands_){ImGui::PushID((c.owner+c.id).c_str());if(ImGui::Button(c.label.c_str())){try{c.execute(c.userData);}catch(...){lastError_="Extension command callback threw an exception.";}}ImGui::PopID();}}
         ImGui::End();
+    }
+}
+
+void NwrasPluginManager::DrawMenus(){
+    for(std::size_t i=0;i<menuItems_.size();++i){
+        const auto& first=menuItems_[i];
+        bool alreadyDrawn=false;
+        for(std::size_t j=0;j<i;++j)if(menuItems_[j].menu==first.menu){alreadyDrawn=true;break;}
+        if(alreadyDrawn||!ImGui::BeginMenu(first.menu.c_str()))continue;
+        for(auto& item:menuItems_)if(item.menu==first.menu){
+            const char* shortcut=item.shortcut.empty()?nullptr:item.shortcut.c_str();
+            if(ImGui::MenuItem(item.label.c_str(),shortcut)){
+                try{item.execute(item.userData);}catch(...){lastError_="Extension menu callback threw an exception.";}
+            }
+        }
+        ImGui::EndMenu();
     }
 }
