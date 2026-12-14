@@ -109,7 +109,17 @@ bool NwrasPluginManager::Load(std::size_t index){
     if(index>=plugins_.size())return false;auto& p=plugins_[index];if(p.loaded)return true;
     if(p.language!="cpp"&&p.language!="rust"){lastError_="Only native C++/Rust plugins can be loaded.";return false;}
     std::error_code ec;const fs::path base=fs::weakly_canonical(p.folder,ec);
-    const fs::path binary=fs::weakly_canonical(base/fs::path(p.entry),ec);
+    fs::path candidate=base/fs::path(p.entry);
+    if(!fs::exists(candidate,ec)){
+#ifdef _WIN32
+        candidate=base/(p.entry+".dll");
+#elif __APPLE__
+        candidate=base/("lib"+p.entry+".dylib");
+#else
+        candidate=base/("lib"+p.entry+".so");
+#endif
+    }
+    const fs::path binary=fs::weakly_canonical(candidate,ec);
     if(ec||!IsInside(binary,base)||!fs::is_regular_file(binary,ec)){lastError_="Plugin entry is missing or escapes its folder.";p.status=lastError_;return false;}
     void* handle=OpenLibrary(binary);if(!handle){lastError_=PlatformError();p.status=lastError_;return false;}
     auto init=reinterpret_cast<NwrasPluginInitV1>(FindSymbol(handle,NWRAS_PLUGIN_ENTRY_SYMBOL));
