@@ -87,6 +87,8 @@ NwrasScene gScene;
 NwrasEntityId gSceneRoot = NWrasInvalidEntity;
 NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
 GLuint gViewportTexture = 0;
+std::vector<ImU32> gViewportPixels;
+std::vector<float> gViewportDepthBuffer;
 int gViewportTextureWidth = 0;
 int gViewportTextureHeight = 0;
 void InitializeDefaultScene() {
@@ -604,10 +606,9 @@ void DrawViewport() {
             gSelectedEntity = picked;
         }
     }
-    std::vector<ImU32> rasterPixels;
     if (RenderNwrasSceneMeshPreview(gScene, gLowEndPreviewYaw, gLowEndPreviewPitch,
             gViewportTarget[0], gViewportTarget[1], gViewportTarget[2], gViewportCameraDistance,
-            gSelectedEntity, rasterWidth, rasterHeight, rasterPixels)) {
+            gSelectedEntity, rasterWidth, rasterHeight, gViewportPixels, gViewportDepthBuffer)) {
         if (gViewportTexture == 0) glGenTextures(1, &gViewportTexture);
         glBindTexture(GL_TEXTURE_2D, gViewportTexture);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -617,7 +618,7 @@ void DrawViewport() {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         if (gViewportTextureWidth != rasterWidth || gViewportTextureHeight != rasterHeight) {
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
-                         GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+                         GL_RGBA, GL_UNSIGNED_BYTE, gViewportPixels.data());
             gViewportTextureWidth = rasterWidth;
             gViewportTextureHeight = rasterHeight;
         } else {
