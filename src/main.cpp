@@ -6,6 +6,7 @@
 #include <fstream>
 #include "plugin_manager.h"
 #include "render_backend.h"
+#include "low_end_viewport.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -40,6 +41,8 @@ bool gShowGizmo = true;
 bool gShowFloor = true;
 bool gShowCursor = true;
 int gViewMode = 0;
+float gLowEndPreviewYaw = 0.62f;
+float gLowEndPreviewPitch = -0.38f;
 int gViewportShading = 0;
 char gOutlinerFilter[96] = "";
 bool gShowPreferences = false;
@@ -436,6 +439,21 @@ void DrawViewport() {
         }
         if (gShowCursor) draw->AddCircle(ImVec2(cx+34.0f,cy-25.0f), 7.0f, IM_COL32(220,220,225,230), 16, 1.5f);
     }
+    // Legacy-GPU fallback: a small CPU-projected solid preview primitive.
+    // Drag with the middle mouse button over the viewport to orbit the sample.
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const bool mouseInCanvas = mouse.x >= origin.x && mouse.x <= origin.x + avail.x &&
+                               mouse.y >= origin.y && mouse.y <= origin.y + avail.y;
+    if (mouseInCanvas && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+        gLowEndPreviewYaw += ImGui::GetIO().MouseDelta.x * 0.009f;
+        gLowEndPreviewPitch = std::max(-1.15f, std::min(1.15f,
+            gLowEndPreviewPitch + ImGui::GetIO().MouseDelta.y * 0.009f));
+    }
+    const float previewSize = std::max(28.0f, std::min(avail.x, avail.y) * 0.155f);
+    DrawNwrasLowEndCubePreview(draw,
+        ImVec2(origin.x + avail.x * 0.50f, origin.y + avail.y * 0.49f),
+        previewSize, gLowEndPreviewYaw, gLowEndPreviewPitch);
+
     if (gShowGizmo) {
         const ImVec2 gizmo(origin.x+avail.x-48.0f, origin.y+48.0f);
         draw->AddLine(gizmo, ImVec2(gizmo.x+22,gizmo.y), IM_COL32(205,83,76,255), 2.5f);
@@ -447,7 +465,7 @@ void DrawViewport() {
         draw->AddText(ImVec2(gizmo.x-24,gizmo.y+12), IM_COL32(125,160,220,255), "Z");
     }
     if (gShowOverlays) {
-        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "VIEWPORT  /  SCENE PREVIEW");
+        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "LOW-END 3D PREVIEW  /  SAMPLE GEOMETRY");
         draw->AddText(ImVec2(origin.x+12,origin.y+29), IM_COL32(202,207,216,255), gObjects[gSelectedObject]);
         if (gShowStatistics)
             draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Objects: 3  |  Vertices: --  |  Faces: --");
