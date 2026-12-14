@@ -436,6 +436,7 @@ void DrawToolbar() {
     ImGui::End();
 }
 void DrawViewport() {
+    gTransformMode = gTool;
     ImGui::Begin("3D Viewport");
     if (!DrawEditorTypeSelector("3D Viewport", &gViewportEditor, 0)) { ImGui::End(); return; }
     ImGui::BeginChild("ViewportHeader", ImVec2(0, 34), false);
