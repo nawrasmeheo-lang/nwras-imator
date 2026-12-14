@@ -1331,6 +1331,7 @@ int main() {
         glfwSwapBuffers(window);
     }
 
+    if (gViewportTexture != 0) glDeleteTextures(1, &gViewportTexture);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
