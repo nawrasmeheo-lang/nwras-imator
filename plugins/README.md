@@ -49,6 +49,7 @@ The manifest reader is a small metadata reader, not a complete JSON Schema valid
 
 - `register_panel`: register a titled panel with a draw callback.
 - `register_command`: register an executable command.
+- `register_menu_item`: contribute an action to an extension-owned top-level menu in the main menu bar.
 
 The host provides a host-owned `NwrasUiApiV1` table to panel callbacks:
 
@@ -62,6 +63,8 @@ The host provides a host-owned `NwrasUiApiV1` table to panel callbacks:
 | `slider_float` | Edit a float within a range; returns 1 when changed |
 | `same_line` | Place the next control on the same row |
 
+Menu contributions use `NwrasMenuItemV1` and specify a menu title, stable item ID, label, optional shortcut hint, callback, and user data. The host renders the menu and invokes the callback on the UI thread. Shortcut hints are display-only in this initial implementation; they are not yet registered as global keyboard bindings.
+
 The first three UI entries are the original ABI v1 surface. The remaining entries are optional tail fields: check `ui->struct_size` before accessing them. All controls are implemented by the host; extensions must not link a second ImGui copy.
 
 Panels appear as separate windows. Commands appear in **Extension Commands**. Registrations are associated with the extension initializing at the time. On disable, the host removes registrations before calling shutdown and unloading the library. Keep callback code and user data valid until shutdown.
@@ -73,7 +76,7 @@ cmake -S . -B build
 cmake --build build --target nwras-example-hello
 ```
 
-Launch the application from the build directory, open **Window → Extension Manager**, rescan, and enable **C++ Hello Extension**. CMake copies the example binary and manifest into `build/plugins/examples/cpp`. The example demonstrates panel and command registration plus all available UI controls.
+Launch the application from the build directory, open **Window → Extension Manager**, rescan, and enable **C++ Hello Extension**. CMake copies the example binary and manifest into `build/plugins/examples/cpp`. The example demonstrates panel, command, top-level menu registration, and all available UI controls. The `Extensions → Say Hello` menu item is contributed by the extension.
 
 ## Security and known limitations
 
