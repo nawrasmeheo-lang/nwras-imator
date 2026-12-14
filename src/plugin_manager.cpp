@@ -149,6 +149,33 @@ bool NwrasPluginManager::InstallFromFolder(const std::string& sourceFolder) {
     return true;
 }
 
+
+bool NwrasPluginManager::Uninstall(std::size_t index) {
+    lastError_.clear();
+    if (index >= plugins_.size()) { lastError_ = "Invalid extension selection."; return false; }
+    if (plugins_[index].loaded) Unload(index);
+
+    std::error_code ec;
+    fs::path root;
+#ifdef _WIN32
+    if (const char* home = std::getenv("USERPROFILE")) root = fs::path(home) / ".nwras-imator" / "plugins";
+#else
+    if (const char* home = std::getenv("HOME")) root = fs::path(home) / ".nwras-imator" / "plugins";
+#endif
+    if (root.empty()) { lastError_ = "Could not determine the user extension directory."; return false; }
+    root = fs::weakly_canonical(root, ec);
+    if (ec) { lastError_ = "Could not resolve the user extension directory."; return false; }
+    const fs::path target = fs::weakly_canonical(fs::path(plugins_[index].folder), ec);
+    if (ec || !IsInside(target, root) || target == root) {
+        lastError_ = "Only extensions installed in the user extension directory can be uninstalled here.";
+        return false;
+    }
+    fs::remove_all(target, ec);
+    if (ec) { lastError_ = "Could not remove extension: " + ec.message(); return false; }
+    Scan();
+    return true;
+}
+
 void NwrasPluginManager::Scan(){
     for(std::size_t i=0;i<libraries_.size();++i)Unload(i);
     plugins_.clear();libraries_.clear();panels_.clear();commands_.clear();menuItems_.clear();lastError_.clear();
@@ -168,7 +195,8 @@ void NwrasPluginManager::Scan(){
             std::string json((std::istreambuf_iterator<char>(in)),{});
             NwrasPluginRecord p;p.folder=folder.string();
             p.id=JsonString(json,"id");p.name=JsonString(json,"name");p.version=JsonString(json,"version");
-            p.author=JsonString(json,"author");p.language=JsonString(json,"language");p.entry=JsonString(json,"entry");\n            p.description=JsonString(json,"description");p.permissions=JsonStringArray(json,"permissions");p.platforms=JsonStringArray(json,"platforms");
+            p.author=JsonString(json,"author");p.language=JsonString(json,"language");p.entry=JsonString(json,"entry");
+            p.description=JsonString(json,"description");p.permissions=JsonStringArray(json,"permissions");p.platforms=JsonStringArray(json,"platforms");
             if(p.id.empty()||p.name.empty()||p.version.empty()||p.entry.empty())p.status="Invalid manifest";
             else if(p.language=="python")p.status="Python runtime not integrated";
             else if(p.language!="cpp"&&p.language!="rust")p.status="Unsupported language";
