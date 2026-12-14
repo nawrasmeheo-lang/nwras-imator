@@ -218,13 +218,6 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             const ImU32 color=SceneShade(base,shade);
             for(int k=1;k+1<clippedCount;++k)
                 rasterize(clipped[0],clipped[k],clipped[k+1],color);
-            const Point3 normal=Cross(Sub(polygon[1].position,polygon[0].position),
-                                      Sub(polygon[2].position,polygon[0].position));
-            const float nl=std::sqrt(std::max(0.0001f,Dot(normal,normal)));
-            const float shade=0.28f+std::max(0.0f,Dot(normal,light)/nl)*0.72f;
-            const ImU32 color=SceneShade(base,shade);
-            for(std::size_t k=1;k+1<clipped.size();++k)
-                rasterize(clipped[0],clipped[k],clipped[k+1],color);
         }
     }
     return true;
