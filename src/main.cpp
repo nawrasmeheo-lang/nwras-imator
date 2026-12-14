@@ -1097,6 +1097,7 @@ void DrawPluginManager() {
         ImGui::Spacing();
         const auto& items = gPluginManager.Plugins();
         if (items.empty()) ImGui::TextDisabled("No extensions found. Scan the plugins folder for extension manifests.");
+        int uninstallExtension = -1;
         for (std::size_t i = 0; i < items.size(); ++i) {
             const auto& p = items[i];
             ImGui::PushID(static_cast<int>(i));
@@ -1117,11 +1118,12 @@ void DrawPluginManager() {
             }
             if (p.folder.find(".nwras-imator") != std::string::npos) {
                 ImGui::SameLine();
-                if (ImGui::Button("Uninstall")) gPluginManager.Uninstall(i);
+                if (ImGui::Button("Uninstall")) uninstallExtension = static_cast<int>(i);
             }
             ImGui::Separator();
             ImGui::PopID();
         }
+        if (uninstallExtension >= 0) gPluginManager.Uninstall(static_cast<std::size_t>(uninstallExtension));
         if (ImGui::BeginPopupModal("Confirm Extension Load", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             if (pendingExtension >= 0 && static_cast<std::size_t>(pendingExtension) < items.size()) {
                 const auto& candidate = items[static_cast<std::size_t>(pendingExtension)];
