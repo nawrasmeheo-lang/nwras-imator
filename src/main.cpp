@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cmath>
 #include <string>
+#include <fstream>
 #include "plugin_manager.h"
 
 #include <GLFW/glfw3.h>
@@ -22,6 +23,7 @@ int gPivot = 0;
 int gFrame = 1;
 int gSelectedObject = 0;
 int gWorkspace = 0;
+int gViewportEditor = 0, gOutlinerEditor = 5, gPropertiesEditor = 6, gTimelineEditor = 1;
 bool gPlaying = false;
 bool gShowGrid = true;
 bool gShowAxes = true;
@@ -70,6 +72,37 @@ const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
 const char* gWorkspaceModes[] = { "OBJECT MODE", "EDIT MODE", "SCULPT MODE", "UV EDITOR", "MATERIAL PREVIEW", "POSE / ANIMATION", "RIGGING WORKSPACE", "RENDER WORKSPACE", "COMPOSITING" };
+
+const char* gEditorTypes[] = {"3D Viewport","Timeline","Dope Sheet","Graph Editor","NLA Editor","Outliner","Properties","UV Editor","Image Editor","Text Editor","Node Editor","Console"};
+const char* gEditorDescriptions[] = {"Interactive scene viewport preview.","Frame range and playback controls.","Keyframe overview editor (preview).","Animation curve editor (preview).","Nonlinear animation strips (preview).","Scene hierarchy and object list.","Object and scene settings.","UV workspace (preview; UV tools not implemented).","Image workspace (preview; image tools not implemented).","Text workspace (preview; editor not implemented).","Node workspace (preview; node graph not implemented).","Console workspace (preview; command runtime not implemented)."};
+void LoadEditorAreaTypes() {
+    std::ifstream in("nwras-editors.ini");
+    if (in) in >> gViewportEditor >> gOutlinerEditor >> gPropertiesEditor >> gTimelineEditor;
+    int* values[] = {&gViewportEditor, &gOutlinerEditor, &gPropertiesEditor, &gTimelineEditor};
+    for (int* value : values) *value = std::max(0, std::min(11, *value));
+}
+void SaveEditorAreaTypes() {
+    std::ofstream out("nwras-editors.ini", std::ios::trunc);
+    if (out) out << gViewportEditor << " " << gOutlinerEditor << " " << gPropertiesEditor << " " << gTimelineEditor << "\n";
+}
+bool DrawEditorTypeSelector(const char* area, int* type, int defaultType) {
+    ImGui::PushID(area);
+    ImGui::SetNextItemWidth(132.0f);
+    bool changed = ImGui::Combo("##EditorType", type, gEditorTypes, IM_ARRAYSIZE(gEditorTypes));
+    if (changed) SaveEditorAreaTypes();
+    ImGui::SameLine(); ImGui::TextDisabled("| %s", area);
+    ImGui::PopID();
+    if (*type == defaultType) return true;
+    ImGui::Spacing(); ImGui::TextDisabled("EDITOR WORKSPACE"); ImGui::Separator();
+    ImGui::Text("%s", gEditorTypes[*type]); ImGui::TextWrapped("%s", gEditorDescriptions[*type]);
+    ImGui::Spacing(); ImGui::TextDisabled("This editor slot is switched in-place. Full editing tools for this editor type are not implemented yet.");
+    ImGui::BeginChild("EditorTypePreviewCanvas", ImVec2(0, 0), true);
+    ImVec2 p = ImGui::GetCursorScreenPos(); ImVec2 a = ImGui::GetContentRegionAvail(); ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(p, ImVec2(p.x + std::max(1.0f,a.x), p.y + std::max(1.0f,a.y)), IM_COL32(29,33,41,255));
+    dl->AddText(ImVec2(p.x+18,p.y+20), IM_COL32(173,181,194,255), gEditorTypes[*type]);
+    ImGui::Dummy(ImVec2(std::max(1.0f,a.x), std::max(1.0f,a.y))); ImGui::EndChild();
+    return false;
+}
 
 void ApplyTheme() {
     ImGui::StyleColorsDark();
@@ -341,6 +374,7 @@ void DrawToolbar() {
 }
 void DrawViewport() {
     ImGui::Begin("3D Viewport");
+    if (!DrawEditorTypeSelector("3D Viewport", &gViewportEditor, 0)) { ImGui::End(); return; }
     ImGui::BeginChild("ViewportHeader", ImVec2(0, 34), false);
     ImGui::TextDisabled("%s", gWorkspaceModes[gWorkspace]);
     ImGui::SameLine();
@@ -471,6 +505,7 @@ void DrawViewport() {
 void DrawOutliner() {
     if (!gShowOutliner) return;
     ImGui::Begin("Outliner");
+    if (!DrawEditorTypeSelector("Outliner", &gOutlinerEditor, 5)) { ImGui::End(); return; }
     ImGui::TextDisabled("SCENE HIERARCHY");
     ImGui::SameLine();
     ImGui::SetCursorPosX(std::max(100.0f, ImGui::GetWindowWidth() - 65.0f));
@@ -521,6 +556,7 @@ void DrawOutliner() {
 void DrawProperties() {
     if (!gShowProperties) return;
     ImGui::Begin("Properties");
+    if (!DrawEditorTypeSelector("Properties", &gPropertiesEditor, 6)) { ImGui::End(); return; }
     ImGui::TextDisabled("ACTIVE OBJECT");
     ImGui::Text("%s", gObjects[gSelectedObject]);
     ImGui::Separator();
@@ -575,6 +611,7 @@ void DrawProperties() {
 void DrawTimeline() {
     if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
+    if (!DrawEditorTypeSelector("Timeline", &gTimelineEditor, 1)) { ImGui::End(); return; }
     ImGui::BeginChild("TimelineControls", ImVec2(0, 34), false);
     if (ImGui::SmallButton("|<")) gFrame = 1;
     ImGui::SameLine();
@@ -1117,6 +1154,7 @@ int main() {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ApplyTheme();
     gPluginManager.Scan();
+    LoadEditorAreaTypes();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
 
