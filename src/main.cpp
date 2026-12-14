@@ -31,6 +31,8 @@ constexpr ImVec4 kAccent(0.92f, 0.39f, 0.17f, 1.0f);
 int gTool = 0;
 int gPivot = 0;
 int gFrame = 1;
+int gTimelineStartFrame = 1;
+int gTimelineEndFrame = 250;
 int gSelectedObject = 0;
 int gWorkspace = 0;
 int gViewportEditor = 0, gOutlinerEditor = 5, gPropertiesEditor = 6, gTimelineEditor = 1;
@@ -1513,6 +1515,7 @@ int main() {
     ApplyTheme();
     gPluginManager.Scan();
     InitializeDefaultScene();
+    gPluginManager.SetRuntimeContext(&gScene, &gSelectedEntity, &gFrame, &gPlaying, &gTimelineStartFrame, &gTimelineEndFrame);
     LoadEditorAreaTypes();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
