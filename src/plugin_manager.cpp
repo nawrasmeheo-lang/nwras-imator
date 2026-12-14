@@ -1,22 +1,18 @@
 #include "plugin_manager.h"
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <regex>
 #include <system_error>
-
 #ifdef _WIN32
-#  define NOMINMAX
-#  include <windows.h>
+# define NOMINMAX
+# include <windows.h>
 #else
-#  include <dlfcn.h>
+# include <dlfcn.h>
 #endif
-
 namespace fs = std::filesystem;
-
 namespace {
 std::string JsonString(const std::string& json, const char* key) {
     const std::regex re(std::string("\\\"") + key + "\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"");
@@ -24,27 +20,26 @@ std::string JsonString(const std::string& json, const char* key) {
     return std::regex_search(json, match, re) ? match[1].str() : std::string();
 }
 bool IsInside(const fs::path& child, const fs::path& parent) {
-    auto c = child.begin(), p = parent.begin();
-    for (; p != parent.end(); ++p, ++c)
-        if (c == child.end() || *c != *p) return false;
+    auto c=child.begin(), p=parent.begin();
+    for (; p!=parent.end(); ++p,++c) if(c==child.end() || *c!=*p) return false;
     return true;
 }
 void* OpenLibrary(const fs::path& path) {
 #ifdef _WIN32
     return reinterpret_cast<void*>(LoadLibraryW(path.wstring().c_str()));
 #else
-    return dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    return dlopen(path.c_str(), RTLD_NOW|RTLD_LOCAL);
 #endif
 }
-void* FindSymbol(void* handle, const char* name) {
+void* FindSymbol(void* handle,const char* name) {
 #ifdef _WIN32
-    return reinterpret_cast<void*>(GetProcAddress(reinterpret_cast<HMODULE>(handle), name));
+    return reinterpret_cast<void*>(GetProcAddress(reinterpret_cast<HMODULE>(handle),name));
 #else
-    return dlsym(handle, name);
+    return dlsym(handle,name);
 #endif
 }
 void CloseLibrary(void* handle) {
-    if (!handle) return;
+    if(!handle)return;
 #ifdef _WIN32
     FreeLibrary(reinterpret_cast<HMODULE>(handle));
 #else
@@ -53,93 +48,99 @@ void CloseLibrary(void* handle) {
 }
 std::string PlatformError() {
 #ifdef _WIN32
-    return "Windows loader error " + std::to_string(GetLastError());
+    return "Windows loader error "+std::to_string(GetLastError());
 #else
-    const char* e = dlerror(); return e ? e : "unknown dynamic loader error";
+    const char* e=dlerror(); return e?e:"unknown dynamic loader error";
 #endif
 }
 }
-
 NwrasPluginManager::NwrasPluginManager() {
-    hostApi_.abi_version = NWRAS_PLUGIN_ABI_VERSION;
-    hostApi_.struct_size = sizeof(hostApi_);
-    hostApi_.host_context = this;
-    hostApi_.log_info = &LogInfo;
-    hostApi_.log_error = &LogError;
+    hostApi_.abi_version=NWRAS_PLUGIN_ABI_VERSION;
+    hostApi_.struct_size=sizeof(hostApi_);
+    hostApi_.host_context=this;
+    hostApi_.log_info=&LogInfo; hostApi_.log_error=&LogError;
+    hostApi_.register_panel=&RegisterPanel; hostApi_.register_command=&RegisterCommand;
 }
-NwrasPluginManager::~NwrasPluginManager() {
-    for (std::size_t i = 0; i < libraries_.size(); ++i) Unload(i);
+NwrasPluginManager::~NwrasPluginManager(){ for(std::size_t i=0;i<libraries_.size();++i)Unload(i); }
+void NwrasPluginManager::LogInfo(void*,const char* m){std::cout<<"[Nwras plugin] "<<(m?m:"")<<std::endl;}
+void NwrasPluginManager::LogError(void*,const char* m){std::cerr<<"[Nwras plugin error] "<<(m?m:"")<<std::endl;}
+int32_t NwrasPluginManager::RegisterPanel(void* ctx,const NwrasPanelV1* p){
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||self->initializingPluginId_.empty()||!p||p->struct_size<sizeof(NwrasPanelV1)||!p->id||!p->title||!p->draw)return 1;
+    for(const auto& x:self->panels_)if(x.owner==self->initializingPluginId_&&x.id==p->id)return 2;
+    self->panels_.push_back({self->initializingPluginId_,p->id,p->title,p->draw,p->user_data,true}); return 0;
 }
-void NwrasPluginManager::LogInfo(void*, const char* message) {
-    std::cout << "[Nwras plugin] " << (message ? message : "") << std::endl;
+int32_t NwrasPluginManager::RegisterCommand(void* ctx,const NwrasCommandV1* c){
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||self->initializingPluginId_.empty()||!c||c->struct_size<sizeof(NwrasCommandV1)||!c->id||!c->label||!c->execute)return 1;
+    for(const auto& x:self->commands_)if(x.owner==self->initializingPluginId_&&x.id==c->id)return 2;
+    self->commands_.push_back({self->initializingPluginId_,c->id,c->label,c->execute,c->user_data}); return 0;
 }
-void NwrasPluginManager::LogError(void*, const char* message) {
-    std::cerr << "[Nwras plugin error] " << (message ? message : "") << std::endl;
-}
-void NwrasPluginManager::Scan() {
-    for (std::size_t i = 0; i < libraries_.size(); ++i) Unload(i);
-    plugins_.clear(); libraries_.clear(); lastError_.clear();
-    std::vector<fs::path> roots{fs::current_path() / "plugins"};
-    if (const char* home = std::getenv("HOME")) roots.emplace_back(fs::path(home) / ".nwras-imator" / "plugins");
+void NwrasPluginManager::Scan(){
+    for(std::size_t i=0;i<libraries_.size();++i)Unload(i);
+    plugins_.clear();libraries_.clear();lastError_.clear();
+    std::vector<fs::path> roots{fs::current_path()/"plugins"};
+    if(const char* home=std::getenv("HOME"))roots.emplace_back(fs::path(home)/".nwras-imator"/"plugins");
 #ifdef _WIN32
-    if (const char* home = std::getenv("USERPROFILE")) roots.emplace_back(fs::path(home) / ".nwras-imator" / "plugins");
+    if(const char* home=std::getenv("USERPROFILE"))roots.emplace_back(fs::path(home)/".nwras-imator"/"plugins");
 #endif
-    for (const auto& root : roots) {
-        std::error_code ec;
-        if (!fs::is_directory(root, ec)) continue;
-        for (fs::directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end; it != end && !ec; it.increment(ec)) {
-            if (!it->is_directory(ec)) continue;
-            const fs::path folder = fs::weakly_canonical(it->path(), ec);
-            if (ec) { ec.clear(); continue; }
-            const fs::path manifest = folder / "manifest.json";
-            std::ifstream input(manifest);
-            if (!input) continue;
-            const std::string json((std::istreambuf_iterator<char>(input)), {});
-            NwrasPluginRecord p;
-            p.folder = folder.string();
-            p.id = JsonString(json, "id"); p.name = JsonString(json, "name");
-            p.version = JsonString(json, "version"); p.author = JsonString(json, "author");
-            p.language = JsonString(json, "language"); p.entry = JsonString(json, "entry");
-            if (p.id.empty() || p.name.empty() || p.version.empty() || p.entry.empty()) p.status = "Invalid manifest";
-            else if (p.language == "python") p.status = "Python runtime not integrated";
-            else if (p.language != "cpp" && p.language != "rust") p.status = "Unsupported language";
-            else p.status = "Ready to load";
+    for(const auto& root:roots){
+        std::error_code ec;if(!fs::is_directory(root,ec))continue;
+        for(fs::directory_iterator it(root,fs::directory_options::skip_permission_denied,ec),end;it!=end&&!ec;it.increment(ec)){
+            if(!it->is_directory(ec))continue;
+            auto folder=fs::weakly_canonical(it->path(),ec);if(ec){ec.clear();continue;}
+            std::ifstream in(folder/"manifest.json");if(!in)continue;
+            std::string json((std::istreambuf_iterator<char>(in)),{});
+            NwrasPluginRecord p;p.folder=folder.string();
+            p.id=JsonString(json,"id");p.name=JsonString(json,"name");p.version=JsonString(json,"version");
+            p.author=JsonString(json,"author");p.language=JsonString(json,"language");p.entry=JsonString(json,"entry");
+            if(p.id.empty()||p.name.empty()||p.version.empty()||p.entry.empty())p.status="Invalid manifest";
+            else if(p.language=="python")p.status="Python runtime not integrated";
+            else if(p.language!="cpp"&&p.language!="rust")p.status="Unsupported language";
+            else p.status="Ready to load";
             plugins_.push_back(std::move(p));
         }
     }
-    std::sort(plugins_.begin(), plugins_.end(), [](const auto& a, const auto& b) { return a.id < b.id; });
+    std::sort(plugins_.begin(),plugins_.end(),[](const auto&a,const auto&b){return a.id<b.id;});
     libraries_.resize(plugins_.size());
 }
-bool NwrasPluginManager::Load(std::size_t index) {
-    if (index >= plugins_.size()) return false;
-    auto& p = plugins_[index];
-    if (p.loaded) return true;
-    if (p.language != "cpp" && p.language != "rust") { lastError_ = "Only native C++/Rust plugins can be loaded in this build."; return false; }
-    std::error_code ec;
-    const fs::path base = fs::weakly_canonical(p.folder, ec);
-    const fs::path binary = fs::weakly_canonical(base / fs::path(p.entry), ec);
-    if (ec || !IsInside(binary, base) || !fs::is_regular_file(binary, ec)) {
-        lastError_ = "Plugin entry is missing or escapes its plugin folder."; p.status = lastError_; return false;
+bool NwrasPluginManager::Load(std::size_t index){
+    if(index>=plugins_.size())return false;auto& p=plugins_[index];if(p.loaded)return true;
+    if(p.language!="cpp"&&p.language!="rust"){lastError_="Only native C++/Rust plugins can be loaded.";return false;}
+    std::error_code ec;const fs::path base=fs::weakly_canonical(p.folder,ec);
+    const fs::path binary=fs::weakly_canonical(base/fs::path(p.entry),ec);
+    if(ec||!IsInside(binary,base)||!fs::is_regular_file(binary,ec)){lastError_="Plugin entry is missing or escapes its folder.";p.status=lastError_;return false;}
+    void* handle=OpenLibrary(binary);if(!handle){lastError_=PlatformError();p.status=lastError_;return false;}
+    auto init=reinterpret_cast<NwrasPluginInitV1>(FindSymbol(handle,NWRAS_PLUGIN_ENTRY_SYMBOL));
+    auto shutdown=reinterpret_cast<NwrasPluginShutdownV1>(FindSymbol(handle,"nwras_plugin_shutdown"));
+    if(!init){lastError_="Required symbol nwras_plugin_init was not found.";CloseLibrary(handle);p.status=lastError_;return false;}
+    NwrasPluginInfoV1 info{};info.abi_version=NWRAS_PLUGIN_ABI_VERSION;info.struct_size=sizeof(info);
+    initializingPluginId_=p.id;
+    const int32_t rc=init(&hostApi_,&info);
+    initializingPluginId_.clear();
+    if(rc!=0||info.abi_version!=NWRAS_PLUGIN_ABI_VERSION||info.struct_size<sizeof(NwrasPluginInfoV1)||!info.id||p.id!=info.id){
+        lastError_="Plugin initialization failed or ABI/manifest identity mismatch.";
+        panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==p.id;}),panels_.end());
+        commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==p.id;}),commands_.end());
+        if(shutdown)shutdown();CloseLibrary(handle);p.status=lastError_;return false;
     }
-    void* handle = OpenLibrary(binary);
-    if (!handle) { lastError_ = PlatformError(); p.status = lastError_; return false; }
-    auto init = reinterpret_cast<NwrasPluginInitV1>(FindSymbol(handle, NWRAS_PLUGIN_ENTRY_SYMBOL));
-    auto shutdown = reinterpret_cast<NwrasPluginShutdownV1>(FindSymbol(handle, "nwras_plugin_shutdown"));
-    if (!init) { lastError_ = "Required symbol nwras_plugin_init was not found."; CloseLibrary(handle); p.status = lastError_; return false; }
-    NwrasPluginInfoV1 info{}; info.abi_version = NWRAS_PLUGIN_ABI_VERSION; info.struct_size = sizeof(info);
-    if (init(&hostApi_, &info) != 0 || info.abi_version != NWRAS_PLUGIN_ABI_VERSION ||
-        info.struct_size < sizeof(NwrasPluginInfoV1) || !info.id || p.id != info.id) {
-        lastError_ = "Plugin initialization failed or ABI/manifest identity mismatch.";
-        if (shutdown) shutdown();
-        CloseLibrary(handle); p.status = lastError_; return false;
-    }
-    libraries_[index] = {handle, shutdown};
-    p.loaded = true; p.status = "Loaded"; lastError_.clear(); return true;
+    libraries_[index]={handle,shutdown};p.loaded=true;p.status="Loaded";lastError_.clear();return true;
 }
-void NwrasPluginManager::Unload(std::size_t index) {
-    if (index >= libraries_.size() || !libraries_[index].handle) return;
-    if (libraries_[index].shutdown) libraries_[index].shutdown();
-    CloseLibrary(libraries_[index].handle);
-    libraries_[index] = {};
-    if (index < plugins_.size()) { plugins_[index].loaded = false; plugins_[index].status = "Disabled"; }
+void NwrasPluginManager::Unload(std::size_t index){
+    if(index>=libraries_.size()||!libraries_[index].handle)return;
+    const std::string owner=index<plugins_.size()?plugins_[index].id:std::string();
+    panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==owner;}),panels_.end());
+    commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==owner;}),commands_.end());
+    if(libraries_[index].shutdown)libraries_[index].shutdown();CloseLibrary(libraries_[index].handle);libraries_[index]={};
+    if(index<plugins_.size()){plugins_[index].loaded=false;plugins_[index].status="Disabled";}
+}
+void NwrasPluginManager::DrawRegisteredUI(){
+    for(auto& p:panels_){if(!p.open)continue;const std::string windowTitle=p.title+"###nwras_panel_"+p.owner+"_"+p.id;
+        if(ImGui::Begin(windowTitle.c_str(),&p.open)){try{p.draw(p.userData);}catch(...){ImGui::TextColored(ImVec4(1,0.3f,0.3f,1),"Extension UI callback failed.");p.open=false;}}
+        ImGui::End();
+    }
+    if(!commands_.empty()){
+        if(ImGui::Begin("Extension Commands")){for(auto& c:commands_){ImGui::PushID((c.owner+c.id).c_str());if(ImGui::Button(c.label.c_str())){try{c.execute(c.userData);}catch(...){lastError_="Extension command callback threw an exception.";}}ImGui::PopID();}}
+        ImGui::End();
+    }
 }
