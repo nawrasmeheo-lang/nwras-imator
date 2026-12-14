@@ -89,6 +89,33 @@ NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
 GLuint gViewportTexture = 0;
 std::vector<ImU32> gViewportPixels;
 std::vector<float> gViewportDepthBuffer;
+
+struct NwrasTransformCommand {
+    NwrasEntityId entity = NWrasInvalidEntity;
+    NwrasCoreTransform before{};
+    NwrasCoreTransform after{};
+};
+std::vector<NwrasTransformCommand> gTransformHistory;
+std::size_t gTransformHistoryCursor = 0;
+void PushTransformCommand(NwrasEntityId entity,const NwrasCoreTransform& before,const NwrasCoreTransform& after) {
+    if(entity==NWrasInvalidEntity)return;
+    if(gTransformHistoryCursor<gTransformHistory.size())
+        gTransformHistory.erase(gTransformHistory.begin()+static_cast<std::ptrdiff_t>(gTransformHistoryCursor),gTransformHistory.end());
+    gTransformHistory.push_back({entity,before,after});
+    constexpr std::size_t kMaxTransformHistory=128;
+    if(gTransformHistory.size()>kMaxTransformHistory)gTransformHistory.erase(gTransformHistory.begin());
+    gTransformHistoryCursor=gTransformHistory.size();
+}
+bool UndoTransform() {
+    if(gTransformHistoryCursor==0)return false;
+    const auto& command=gTransformHistory[--gTransformHistoryCursor];
+    return gScene.SetEntityTransform(command.entity,command.before);
+}
+bool RedoTransform() {
+    if(gTransformHistoryCursor>=gTransformHistory.size())return false;
+    const auto& command=gTransformHistory[gTransformHistoryCursor++];
+    return gScene.SetEntityTransform(command.entity,command.after);
+}
 int gViewportTextureWidth = 0;
 int gViewportTextureHeight = 0;
 void InitializeDefaultScene() {
@@ -283,8 +310,8 @@ void DrawTopBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Edit")) {
-        ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
-        ImGui::MenuItem("Redo", "Ctrl+Shift+Z", false, false);
+        if (ImGui::MenuItem("Undo", "Ctrl+Z", false, gTransformHistoryCursor>0)) UndoTransform();
+        if (ImGui::MenuItem("Redo", "Ctrl+Shift+Z", false, gTransformHistoryCursor<gTransformHistory.size())) RedoTransform();
         ImGui::Separator();
         ImGui::MenuItem("Cut", "Ctrl+X", false, false);
         ImGui::MenuItem("Copy", "Ctrl+C", false, false);
@@ -596,8 +623,17 @@ void DrawViewport() {
         }
         gScene.SetEntityTransform(dragEntity,updated);
     }
-    if(activeAxis>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)){activeAxis=-1;dragEntity=NWrasInvalidEntity;}
-    if (mouseInCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+    if(activeAxis>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)){
+        if(dragEntity==gSelectedEntity) {
+            const auto* finalNode=gScene.Graph().Find(dragEntity);
+            if(finalNode) PushTransformCommand(dragEntity,dragTransform,finalNode->local);
+        }
+        activeAxis=-1;dragEntity=NWrasInvalidEntity;
+    }
+    if(mouseInCanvas && viewportIO.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z)) {
+        if(viewportIO.KeyShift)RedoTransform();else UndoTransform();
+    }
+    if (activeAxis<0 && gTransformMode==0 && mouseInCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
         NwrasEntityId picked = NWrasInvalidEntity;
         const float pixelX = (mouse.x - origin.x) * static_cast<float>(rasterWidth) / avail.x;
         const float pixelY = (mouse.y - origin.y) * static_cast<float>(rasterHeight) / avail.y;
@@ -624,7 +660,7 @@ void DrawViewport() {
             gViewportTextureHeight = rasterHeight;
         } else {
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, rasterWidth, rasterHeight,
-                            GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+                            GL_RGBA, GL_UNSIGNED_BYTE, gViewportPixels.data());
         }
         draw->AddImage((ImTextureID)(intptr_t)gViewportTexture,
             origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
