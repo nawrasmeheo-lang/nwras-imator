@@ -21,7 +21,7 @@ int gTool = 0;
 int gPivot = 0;
 int gFrame = 1;
 int gSelectedObject = 0;
-int gWorkspace = 2;
+int gWorkspace = 0;
 bool gPlaying = false;
 bool gShowGrid = true;
 bool gShowAxes = true;
@@ -86,20 +86,20 @@ void ApplyTheme() {
     const ImVec4 border = highContrast ? ImVec4(0.38f, 0.41f, 0.47f, 1.0f) :
                           ImVec4(0.22f, 0.24f, 0.28f, 1.0f);
 
-    s.WindowRounding = 4.0f;
-    s.ChildRounding = 3.0f;
-    s.FrameRounding = 3.0f;
-    s.PopupRounding = 4.0f;
+    s.WindowRounding = 0.0f;
+    s.ChildRounding = 0.0f;
+    s.FrameRounding = 2.0f;
+    s.PopupRounding = 2.0f;
     s.ScrollbarRounding = 6.0f;
     s.GrabRounding = 3.0f;
-    s.TabRounding = 4.0f;
+    s.TabRounding = 0.0f;
     s.WindowBorderSize = 1.0f;
     s.ChildBorderSize = 1.0f;
     s.PopupBorderSize = 1.0f;
     s.FrameBorderSize = highContrast ? 1.0f : 0.0f;
-    s.WindowPadding = ImVec2(10.0f, 8.0f);
-    s.FramePadding = ImVec2(7.0f, 5.0f);
-    s.ItemSpacing = ImVec2(8.0f, 6.0f);
+    s.WindowPadding = ImVec2(8.0f, 6.0f);
+    s.FramePadding = ImVec2(6.0f, 4.0f);
+    s.ItemSpacing = ImVec2(6.0f, 4.0f);
     s.ItemInnerSpacing = ImVec2(6.0f, 5.0f);
     s.ScrollbarSize = 13.0f;
     s.GrabMinSize = 10.0f;
@@ -147,16 +147,20 @@ void SetupDockLayout() {
     ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dockspaceId, viewport->WorkSize);
 
+    // Blender-inspired editor arrangement: narrow tool shelf, large viewport,
+    // Outliner above Properties, and an animation timeline along the bottom.
     ImGuiID center = dockspaceId;
     ImGuiID left = 0, right = 0, bottom = 0;
-    ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.055f, &left, &center);
-    ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.235f, &right, &center);
-    ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.235f, &bottom, &center);
+    ImGuiID outliner = 0, properties = 0;
+    ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.052f, &left, &center);
+    ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.225f, &right, &center);
+    ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.205f, &bottom, &center);
+    ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.64f, &properties, &outliner);
 
     ImGui::DockBuilderDockWindow("Toolbar", left);
     ImGui::DockBuilderDockWindow("3D Viewport", center);
-    ImGui::DockBuilderDockWindow("Outliner", right);
-    ImGui::DockBuilderDockWindow("Properties", right);
+    ImGui::DockBuilderDockWindow("Outliner", outliner);
+    ImGui::DockBuilderDockWindow("Properties", properties);
     ImGui::DockBuilderDockWindow("Timeline", bottom);
     ImGui::DockBuilderFinish(dockspaceId);
 }
@@ -1091,7 +1095,7 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-    GLFWwindow* window = glfwCreateWindow(1100, 720, "nwras imator", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1440, 900, "nwras imator", nullptr, nullptr);
     if (!window) { glfwTerminate(); return 1; }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
