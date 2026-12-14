@@ -20,6 +20,17 @@ std::string JsonString(const std::string& json, const char* key) {
     std::smatch match;
     return std::regex_search(json, match, re) ? match[1].str() : std::string();
 }
+std::vector<std::string> JsonStringArray(const std::string& json, const char* key) {
+    const std::regex field(std::string("\\\"") + key + "\\\"\\s*:\\s*\\[([^\\]]*)\\]");
+    std::smatch match;
+    std::vector<std::string> values;
+    if (!std::regex_search(json, match, field)) return values;
+    const std::string body = match[1].str();
+    const std::regex item("\\\"([^\\\"]*)\\\"");
+    for (std::sregex_iterator it(body.begin(), body.end(), item), end; it != end; ++it)
+        values.push_back((*it)[1].str());
+    return values;
+}
 bool IsInside(const fs::path& child, const fs::path& parent) {
     auto c=child.begin(), p=parent.begin();
     for (; p!=parent.end(); ++p,++c) if(c==child.end() || *c!=*p) return false;
@@ -122,7 +133,7 @@ void NwrasPluginManager::Scan(){
             std::string json((std::istreambuf_iterator<char>(in)),{});
             NwrasPluginRecord p;p.folder=folder.string();
             p.id=JsonString(json,"id");p.name=JsonString(json,"name");p.version=JsonString(json,"version");
-            p.author=JsonString(json,"author");p.language=JsonString(json,"language");p.entry=JsonString(json,"entry");
+            p.author=JsonString(json,"author");p.language=JsonString(json,"language");p.entry=JsonString(json,"entry");\n            p.description=JsonString(json,"description");p.permissions=JsonStringArray(json,"permissions");p.platforms=JsonStringArray(json,"platforms");
             if(p.id.empty()||p.name.empty()||p.version.empty()||p.entry.empty())p.status="Invalid manifest";
             else if(p.language=="python")p.status="Python runtime not integrated";
             else if(p.language!="cpp"&&p.language!="rust")p.status="Unsupported language";
