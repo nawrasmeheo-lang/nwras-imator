@@ -87,6 +87,8 @@ NwrasPluginManager gPluginManager;
 NwrasScene gScene;
 NwrasEntityId gSceneRoot = NWrasInvalidEntity;
 NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
+NwrasTextureId gCheckerTexture = NWrasInvalidTexture;
+NwrasMaterialId gDefaultMaterial = NWrasInvalidMaterial;
 GLuint gViewportTexture = 0;
 std::vector<ImU32> gViewportPixels;
 std::vector<float> gViewportDepthBuffer;
@@ -125,13 +127,23 @@ void InitializeDefaultScene() {
     const auto camera = gScene.CreateEntity("Camera", gSceneRoot);
     gScene.AddCamera({camera, 50.0f, 0.1f, 1000.0f, true});
     const auto cube = gScene.CreatePrimitiveEntity("Cube", gSceneRoot);
+    gCheckerTexture = gScene.CreateTexture(NwrasCreateCheckerTexture(64,64,8));
+    NwrasMaterial defaultMaterial;
+    defaultMaterial.name = "Block Checker";
+    defaultMaterial.baseColor = {0.92f,0.92f,0.92f,1.0f};
+    defaultMaterial.baseColorTexture = gCheckerTexture;
+    gDefaultMaterial = gScene.CreateMaterial(defaultMaterial);
+    if (cube.success && gDefaultMaterial != NWrasInvalidMaterial) gScene.SetMaterial(cube.entity,gDefaultMaterial);
     const auto light = gScene.CreateEntity("Light", gSceneRoot);
     gScene.AddLight({light, NwrasLightComponent::Type::Directional, {1.0f,0.94f,0.82f}, 2.0f, 100.0f});
     gSelectedEntity = cube.success ? cube.entity : camera;
 }
 void AddScenePrimitive(const char* type) {
     const auto result = gScene.CreatePrimitiveEntity(type, gSceneRoot);
-    if (result.success) gSelectedEntity = result.entity;
+    if (result.success) {
+        if (gDefaultMaterial != NWrasInvalidMaterial) gScene.SetMaterial(result.entity,gDefaultMaterial);
+        gSelectedEntity = result.entity;
+    }
 }
 void DrawSceneNode(NwrasEntityId id) {
     const auto* node = gScene.Graph().Find(id);
@@ -832,6 +844,19 @@ void DrawProperties() {
                 if (ImGui::Checkbox("Visible",&visible)) gScene.SetMeshVisible(node->id,visible);
                 const auto* mesh=gScene.MeshAsset(component->mesh);
                 if (mesh) { ImGui::TextDisabled("MESH DATA"); ImGui::BulletText("Vertices: %d",static_cast<int>(mesh->vertices.size())); ImGui::BulletText("Triangles: %d",static_cast<int>(mesh->indices.size()/3)); }
+                if (auto* material=gScene.Material(component->material)) {
+                    ImGui::Separator(); ImGui::TextDisabled("MATERIAL");
+                    ImGui::Text("%s",material->name.c_str());
+                    float color[4]={material->baseColor.r,material->baseColor.g,material->baseColor.b,material->baseColor.a};
+                    if(ImGui::ColorEdit4("Base Color",color)) material->baseColor={color[0],color[1],color[2],color[3]};
+                    ImGui::SliderFloat("Roughness",&material->roughness,0.0f,1.0f);
+                    ImGui::SliderFloat("Metallic",&material->metallic,0.0f,1.0f);
+                    bool useChecker=material->baseColorTexture==gCheckerTexture && gCheckerTexture!=NWrasInvalidTexture;
+                    if(ImGui::Checkbox("Checker Texture",&useChecker))
+                        material->baseColorTexture=useChecker?gCheckerTexture:NWrasInvalidTexture;
+                } else if(ImGui::Button("Create Default Material")) {
+                    if(gDefaultMaterial!=NWrasInvalidMaterial)gScene.SetMaterial(node->id,gDefaultMaterial);
+                }
             }
             if (const auto* camera=gScene.Camera(node->id)) {
                 ImGui::Separator(); ImGui::TextDisabled("CAMERA");
