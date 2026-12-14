@@ -14,12 +14,13 @@ struct NwrasLightComponent {
  enum class Type { Directional, Point, Spot };
  Type type=Type::Point; NwrasGeometryVec3 color{1,1,1}; float intensity=1.0f; float range=10.0f;
 };
+struct NwrasScenePrimitiveResult { bool success=false; std::string error; NwrasEntityId entity=NWrasInvalidEntity; };
 class NwrasScene {
 public:
  NwrasEntityId CreateEntity(const std::string& name,NwrasEntityId parent=NWrasInvalidEntity);
  bool DestroyEntity(NwrasEntityId entity);
  bool SetEntityTransform(NwrasEntityId entity,const NwrasCoreTransform& transform);
- NwrasGeometryResult CreatePrimitiveEntity(const std::string& primitive,NwrasEntityId parent=NWrasInvalidEntity);
+ NwrasScenePrimitiveResult CreatePrimitiveEntity(const std::string& primitive,NwrasEntityId parent=NWrasInvalidEntity);
  bool AttachMesh(NwrasEntityId entity,const NwrasMeshData& mesh);
  bool RemoveMesh(NwrasEntityId entity);
  bool SetMeshVisible(NwrasEntityId entity,bool visible);
