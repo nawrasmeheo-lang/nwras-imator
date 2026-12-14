@@ -3,7 +3,8 @@
 #include <vector>
 #include "nwras_plugin.h"
 struct NwrasPluginRecord {
-    std::string id, name, version, author, language, entry, folder, status;
+    std::string id, name, version, author, language, entry, folder, status, description;
+    std::vector<std::string> permissions, platforms;
     bool loaded = false;
 };
 class NwrasPluginManager {
