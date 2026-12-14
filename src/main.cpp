@@ -130,7 +130,7 @@ void InitializeDefaultScene() {
     gScene.AddCamera({camera, 50.0f, 0.1f, 1000.0f, true});
     const auto cube = gScene.CreatePrimitiveEntity("Cube", gSceneRoot);
     gCheckerTexture = gScene.CreateTexture(NwrasCreateCheckerTexture(64,64,8));
-    NwrasMaterial defaultMaterial;
+    NwrasSurfaceMaterial defaultMaterial;
     defaultMaterial.name = "Block Checker";
     defaultMaterial.baseColor = {0.92f,0.92f,0.92f,1.0f};
     defaultMaterial.baseColorTexture = gCheckerTexture;
