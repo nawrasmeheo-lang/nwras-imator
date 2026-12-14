@@ -258,11 +258,19 @@ void DrawTopBar() {
         ImGui::MenuItem("View Render"); ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Window")) {
-        ImGui::MenuItem("Toolbar", nullptr, &gShowToolbar);
-        ImGui::MenuItem("Outliner", nullptr, &gShowOutliner);
-        ImGui::MenuItem("Properties", nullptr, &gShowProperties);
-        ImGui::MenuItem("Timeline", nullptr, &gShowTimeline);
-        ImGui::MenuItem("Status Bar", nullptr, &gShowStatusBar);
+        if (ImGui::BeginMenu("Editor Areas")) {
+            ImGui::TextDisabled("SHOW / HIDE DOCKABLE EDITORS");
+            ImGui::Separator();
+            ImGui::MenuItem("Toolbar", nullptr, &gShowToolbar);
+            ImGui::MenuItem("Outliner", nullptr, &gShowOutliner);
+            ImGui::MenuItem("Properties", nullptr, &gShowProperties);
+            ImGui::MenuItem("Timeline", nullptr, &gShowTimeline);
+            ImGui::MenuItem("Animation Editors", nullptr, &gShowAnimationEditors);
+            ImGui::MenuItem("Status Bar", nullptr, &gShowStatusBar);
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem("Save Workspace Layout"))
+            ImGui::SaveIniSettingsToDisk("nwras-workspace.ini");
         ImGui::Separator();
         if (ImGui::MenuItem("Animation Editors")) gShowAnimationEditors = !gShowAnimationEditors;
         if (ImGui::MenuItem("Color Picker")) gShowColorPicker = true;
@@ -959,7 +967,8 @@ void DrawRemainingPanels() {
             ImGui::Checkbox("Timeline", &gShowTimeline);
             ImGui::Checkbox("Status Bar", &gShowStatusBar);
             ImGui::Separator();
-            ImGui::TextDisabled("Preset selection is a visual preference preview; layouts are not saved.");
+            ImGui::TextWrapped("Drag editor tabs to dock, split or move areas. Resize borders freely. Your current docking arrangement is saved automatically between launches.");
+            ImGui::TextDisabled("Use Window > Save Workspace Layout to export a layout file.");
             if (ImGui::Button("Close")) gShowLayoutManager = false;
         }
         ImGui::End();
@@ -1104,6 +1113,7 @@ int main() {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.IniFilename = "nwras-imator.ini"; // Persist docked areas, splits, sizes and window positions between launches.
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ApplyTheme();
     gPluginManager.Scan();
