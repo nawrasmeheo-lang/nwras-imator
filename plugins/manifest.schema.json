@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nwras-imator.example/schemas/extension-manifest-v1.json",
+  "title": "Nwras-Imator Extension Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "version", "author", "license", "entry"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)+$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" },
+    "author": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "license": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "maxLength": 500 },
+    "api_version": { "type": "string", "default": "1" },
+    "language": { "enum": ["python", "cpp", "rust"] },
+    "entry": { "type": "string", "minLength": 1 },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["ui.commands", "ui.panels", "project.read", "project.write", "files.read", "files.write", "network"] }
+    },
+    "platforms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["windows-x64", "linux-x64", "macos-arm64", "macos-x64"] }
+    }
+  }
+}
