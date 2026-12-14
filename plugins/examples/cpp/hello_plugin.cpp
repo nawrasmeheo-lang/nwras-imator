@@ -1,10 +1,8 @@
 #include "../../native/include/nwras_plugin.h"
 static const NwrasHostApiV1* g_host = nullptr;
-static int g_clicks = 0;
 static void DrawHelloPanel(const NwrasUiApiV1* ui, void*) {
     ui->text("Hello from a native extension!");
-    if (ui->button("Click me")) ++g_clicks;
-    if (ui->text) { (void)g_clicks; }
+    if (ui->button("Click me")) ui->text("Button pressed!");
     ui->separator();
 }
 static void RunHelloCommand(void*) {
