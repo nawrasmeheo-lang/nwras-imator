@@ -53,6 +53,7 @@ float gLowEndPreviewPitch = -0.38f;
 float gViewportTarget[3] = {0.0f, 0.0f, 0.0f};
 float gViewportCameraDistance = 8.0f;
 int gViewportShading = 0;
+int gTransformMode = 0; // 0 select, 1 move, 2 rotate, 3 scale
 char gOutlinerFilter[96] = "";
 bool gShowPreferences = false;
 bool gShowAbout = false;
@@ -527,6 +528,72 @@ void DrawViewport() {
     const float aspect = avail.x / std::max(1.0f, avail.y);
     const int rasterWidth = aspect >= 1.0f ? 480 : std::max(180, static_cast<int>(360.0f * aspect));
     const int rasterHeight = aspect >= 1.0f ? std::max(180, static_cast<int>(480.0f / aspect)) : 360;
+    if (mouseInCanvas && ImGui::IsKeyPressed(ImGuiKey_G)) gTransformMode = 1;
+    if (mouseInCanvas && ImGui::IsKeyPressed(ImGuiKey_R)) gTransformMode = 2;
+    if (mouseInCanvas && ImGui::IsKeyPressed(ImGuiKey_S)) gTransformMode = 3;
+    if (mouseInCanvas && ImGui::IsKeyPressed(ImGuiKey_Escape)) gTransformMode = 0;
+    gTool = gTransformMode;
+    static int activeAxis = -1;
+    static ImVec2 dragStart{};
+    static NwrasCoreTransform dragTransform{};
+    static NwrasEntityId dragEntity = NWrasInvalidEntity;
+    const auto* selectedNode = gScene.Graph().Find(gSelectedEntity);
+    ImVec2 objectScreen(origin.x+avail.x*0.5f, origin.y+avail.y*0.5f);
+    const bool haveObjectScreen = selectedNode != nullptr;
+    if (selectedNode) {
+        const auto world = gScene.Graph().WorldMatrix(gSelectedEntity);
+        const float wx=world.value[12]-gViewportTarget[0], wy=world.value[13]-gViewportTarget[1], wz=world.value[14]-gViewportTarget[2];
+        const float cy=std::cos(gLowEndPreviewYaw), sy=std::sin(gLowEndPreviewYaw);
+        const float cp=std::cos(gLowEndPreviewPitch), sp=std::sin(gLowEndPreviewPitch);
+        const float rx=wx*cy+wz*sy, rz=-wx*sy+wz*cy;
+        const float ry=wy*cp-rz*sp, cameraZ=wy*sp+rz*cp;
+        const float depth=std::max(0.15f,gViewportCameraDistance-cameraZ);
+        const float focal=3.4f*static_cast<float>(std::min(rasterWidth,rasterHeight))*0.62f;
+        objectScreen=ImVec2(origin.x+avail.x*0.5f+rx*focal/depth,origin.y+avail.y*0.5f-ry*focal/depth);
+    }
+    auto projectGizmoAxis = [&](int axis) {
+        const float ax=axis==0?1.0f:0.0f, ay=axis==1?1.0f:0.0f, az=axis==2?1.0f:0.0f;
+        const float cy=std::cos(gLowEndPreviewYaw), sy=std::sin(gLowEndPreviewYaw);
+        const float cp=std::cos(gLowEndPreviewPitch), sp=std::sin(gLowEndPreviewPitch);
+        const float rx=ax*cy+az*sy, rz=-ax*sy+az*cy;
+        const float ry=ay*cp-rz*sp, rz2=ay*sp+rz*cp;
+        const float depth=std::max(0.2f,gViewportCameraDistance-rz2*1.15f);
+        const float focal=3.4f*static_cast<float>(std::min(rasterWidth,rasterHeight))*0.62f;
+        return ImVec2(objectScreen.x+rx*1.15f*focal/depth,objectScreen.y-ry*1.15f*focal/depth);
+    };
+    auto segmentDistance = [](ImVec2 p,ImVec2 a,ImVec2 b) {
+        const float dx=b.x-a.x,dy=b.y-a.y,length2=dx*dx+dy*dy;
+        const float t=length2>0.001f?std::max(0.0f,std::min(1.0f,((p.x-a.x)*dx+(p.y-a.y)*dy)/length2)):0.0f;
+        const float ex=p.x-(a.x+t*dx),ey=p.y-(a.y+t*dy);
+        return std::sqrt(ex*ex+ey*ey);
+    };
+    if(activeAxis<0 && haveObjectScreen && mouseInCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && gTransformMode>0) {
+        float best=13.0f;
+        for(int axis=0;axis<3;++axis){const float d=segmentDistance(mouse,objectScreen,projectGizmoAxis(axis));if(d<best){best=d;activeAxis=axis;}}
+        if(activeAxis>=0){dragStart=mouse;dragEntity=gSelectedEntity;dragTransform=selectedNode->local;}
+    }
+    if(activeAxis>=0 && ImGui::IsMouseDown(ImGuiMouseButton_Left) && dragEntity==gSelectedEntity) {
+        const float delta=activeAxis==1?dragStart.y-mouse.y:mouse.x-dragStart.x;
+        const float worldPerPixel=gViewportCameraDistance/std::max(1.0f,static_cast<float>(std::min(rasterWidth,rasterHeight))*2.1f);
+        NwrasCoreTransform updated=dragTransform;
+        if(gTransformMode==1){
+            const float amount=delta*worldPerPixel;
+            if(activeAxis==0)updated.position.x+=amount;else if(activeAxis==1)updated.position.y+=amount;else updated.position.z+=amount;
+        } else if(gTransformMode==3){
+            const float factor=std::max(0.001f,1.0f+delta*0.01f);
+            if(activeAxis==0)updated.scale.x=std::max(0.001f,dragTransform.scale.x*factor);
+            else if(activeAxis==1)updated.scale.y=std::max(0.001f,dragTransform.scale.y*factor);
+            else updated.scale.z=std::max(0.001f,dragTransform.scale.z*factor);
+        } else if(gTransformMode==2){
+            const float angle=delta*0.01f,half=angle*0.5f,sn=std::sin(half),cs=std::cos(half);
+            NwrasQuaternion q{activeAxis==0?sn:0.0f,activeAxis==1?sn:0.0f,activeAxis==2?sn:0.0f,cs};
+            const auto& a=dragTransform.rotation;
+            updated.rotation={q.w*a.x+q.x*a.w+q.y*a.z-q.z*a.y,q.w*a.y-q.x*a.z+q.y*a.w+q.z*a.x,
+                              q.w*a.z+q.x*a.y-q.y*a.x+q.z*a.w,q.w*a.w-q.x*a.x-q.y*a.y-q.z*a.z};
+        }
+        gScene.SetEntityTransform(dragEntity,updated);
+    }
+    if(activeAxis>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)){activeAxis=-1;dragEntity=NWrasInvalidEntity;}
     if (mouseInCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
         NwrasEntityId picked = NWrasInvalidEntity;
         const float pixelX = (mouse.x - origin.x) * static_cast<float>(rasterWidth) / avail.x;
