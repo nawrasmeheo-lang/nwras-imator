@@ -118,9 +118,11 @@ void DrawNwrasLowEndCubePreview(
 }
 
 
+
 namespace {
-struct ScenePreviewTriangle { ImVec2 p[3]; float depth=0.0f; ImU32 color=IM_COL32(190,100,65,255); };
-Point3 TransformScenePoint(const NwrasMat4& m, const NwrasGeometryVec3& p) {
+struct RasterVertex { float x,y,depth; };
+struct ClipVertex { Point3 position; };
+Point3 TransformScenePoint(const NwrasMat4& m,const NwrasGeometryVec3& p) {
     return {m.value[0]*p.x+m.value[4]*p.y+m.value[8]*p.z+m.value[12],
             m.value[1]*p.x+m.value[5]*p.y+m.value[9]*p.z+m.value[13],
             m.value[2]*p.x+m.value[6]*p.y+m.value[10]*p.z+m.value[14]};
@@ -130,14 +132,48 @@ ImU32 SceneShade(ImU32 base,float shade) {
                     static_cast<int>(((base>>IM_COL32_G_SHIFT)&255)*shade),
                     static_cast<int>(((base>>IM_COL32_B_SHIFT)&255)*shade),255);
 }
+float Edge(float ax,float ay,float bx,float by,float px,float py) {
+    return (px-ax)*(by-ay)-(py-ay)*(bx-ax);
 }
-void DrawNwrasSceneMeshPreview(ImDrawList* draw,const NwrasScene& scene,
-    const ImVec2& center,float scale,float yawRadians,float pitchRadians,
-    NwrasEntityId selectedEntity) {
-    if(!draw||scale<1.0f)return;
-    std::vector<ScenePreviewTriangle> triangles;
-    const Point3 light={-0.35f,0.78f,0.52f};
+}
+bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float pitchRadians,
+    NwrasEntityId selectedEntity,int width,int height,std::vector<ImU32>& pixels) {
+    if(width<1||height<1||width>1024||height>1024)return false;
+    pixels.assign(static_cast<std::size_t>(width)*height,IM_COL32(0,0,0,0));
+    std::vector<float> depthBuffer(static_cast<std::size_t>(width)*height,
+        std::numeric_limits<float>::infinity());
     constexpr float cameraDistance=8.0f;
+    constexpr float nearDepth=0.15f;
+    const Point3 light={-0.35f,0.78f,0.52f};
+    const float focal=3.4f*static_cast<float>(std::min(width,height))*0.62f;
+    auto rasterize=[&](const ClipVertex& a,const ClipVertex& b,const ClipVertex& c,ImU32 color) {
+        const Point3 points[3]={a.position,b.position,c.position};
+        RasterVertex s[3];
+        for(int i=0;i<3;++i) {
+            const float d=cameraDistance-points[i].z;
+            if(d<nearDepth)return;
+            s[i]={width*0.5f+points[i].x*focal/d,
+                  height*0.5f-points[i].y*focal/d,d};
+        }
+        const float area=Edge(s[0].x,s[0].y,s[1].x,s[1].y,s[2].x,s[2].y);
+        if(std::fabs(area)<0.00001f)return;
+        const int minX=std::max(0,static_cast<int>(std::floor(std::min({s[0].x,s[1].x,s[2].x}))));
+        const int maxX=std::min(width-1,static_cast<int>(std::ceil(std::max({s[0].x,s[1].x,s[2].x}))));
+        const int minY=std::max(0,static_cast<int>(std::floor(std::min({s[0].y,s[1].y,s[2].y}))));
+        const int maxY=std::min(height-1,static_cast<int>(std::ceil(std::max({s[0].y,s[1].y,s[2].y}))));
+        for(int y=minY;y<=maxY;++y)for(int x=minX;x<=maxX;++x) {
+            const float px=x+0.5f,py=y+0.5f;
+            const float w0=Edge(s[1].x,s[1].y,s[2].x,s[2].y,px,py)/area;
+            const float w1=Edge(s[2].x,s[2].y,s[0].x,s[0].y,px,py)/area;
+            const float w2=1.0f-w0-w1;
+            if(w0<-0.0001f||w1<-0.0001f||w2<-0.0001f)continue;
+            const float z=w0*s[0].depth+w1*s[1].depth+w2*s[2].depth;
+            const std::size_t index=static_cast<std::size_t>(y)*width+x;
+            if(z>=depthBuffer[index])continue;
+            depthBuffer[index]=z;
+            pixels[index]=color;
+        }
+    };
     for(const auto entity:scene.MeshEntities()) {
         const auto* node=scene.Graph().Find(entity);
         const auto* renderer=scene.MeshRenderer(entity);
@@ -149,32 +185,34 @@ void DrawNwrasSceneMeshPreview(ImDrawList* draw,const NwrasScene& scene,
         for(std::size_t i=0;i+2<mesh->indices.size();i+=3) {
             const auto ia=mesh->indices[i],ib=mesh->indices[i+1],ic=mesh->indices[i+2];
             if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
-            Point3 p[3]={
-                Rotate(TransformScenePoint(world,mesh->vertices[ia].position),yawRadians,pitchRadians),
-                Rotate(TransformScenePoint(world,mesh->vertices[ib].position),yawRadians,pitchRadians),
-                Rotate(TransformScenePoint(world,mesh->vertices[ic].position),yawRadians,pitchRadians)};
-            const float d[3]={cameraDistance-p[0].z,cameraDistance-p[1].z,cameraDistance-p[2].z};
-            if(d[0]<=0.15f||d[1]<=0.15f||d[2]<=0.15f)continue;
-            const Point3 normal=Cross(Sub(p[1],p[0]),Sub(p[2],p[0]));
+            std::vector<ClipVertex> polygon(3);
+            const std::uint32_t indices[3]={ia,ib,ic};
+            for(int k=0;k<3;++k)
+                polygon[k].position=Rotate(TransformScenePoint(world,mesh->vertices[indices[k]].position),yawRadians,pitchRadians);
+            // Clip triangles against the near plane before perspective division.
+            std::vector<ClipVertex> clipped;
+            for(std::size_t k=0;k<polygon.size();++k) {
+                const auto& current=polygon[k].position;
+                const auto& previous=polygon[(k+polygon.size()-1)%polygon.size()].position;
+                const float dc=cameraDistance-current.z,dp=cameraDistance-previous.z;
+                const bool currentInside=dc>=nearDepth,previousInside=dp>=nearDepth;
+                if(currentInside!=previousInside) {
+                    const float t=(nearDepth-dp)/(dc-dp);
+                    clipped.push_back({{previous.x+(current.x-previous.x)*t,
+                                        previous.y+(current.y-previous.y)*t,
+                                        previous.z+(current.z-previous.z)*t}});
+                }
+                if(currentInside)clipped.push_back({current});
+            }
+            if(clipped.size()<3)continue;
+            const Point3 normal=Cross(Sub(polygon[1].position,polygon[0].position),
+                                      Sub(polygon[2].position,polygon[0].position));
             const float nl=std::sqrt(std::max(0.0001f,Dot(normal,normal)));
             const float shade=0.28f+std::max(0.0f,Dot(normal,light)/nl)*0.72f;
-            ScenePreviewTriangle tri;tri.depth=(d[0]+d[1]+d[2])/3.0f;tri.color=SceneShade(base,shade);
-            bool valid=true;
-            for(int v=0;v<3;++v) {
-                const float perspective=3.4f/d[v];
-                tri.p[v]=ImVec2(center.x+p[v].x*scale*perspective,center.y-p[v].y*scale*perspective);
-                if(!std::isfinite(tri.p[v].x)||!std::isfinite(tri.p[v].y))valid=false;
-            }
-            if(valid)triangles.push_back(tri);
+            const ImU32 color=SceneShade(base,shade);
+            for(std::size_t k=1;k+1<clipped.size();++k)
+                rasterize(clipped[0],clipped[k],clipped[k+1],color);
         }
     }
-    // Painter sorting is an interim fallback until the depth-buffer viewport stage.
-    std::stable_sort(triangles.begin(),triangles.end(),[](const auto& a,const auto& b){return a.depth>b.depth;});
-    for(const auto& tri:triangles) {
-        draw->AddTriangleFilled(tri.p[0],tri.p[1],tri.p[2],tri.color);
-        const ImU32 edge=IM_COL32(29,25,25,220);
-        draw->AddLine(tri.p[0],tri.p[1],edge,1.0f);draw->AddLine(tri.p[1],tri.p[2],edge,1.0f);
-        draw->AddLine(tri.p[2],tri.p[0],edge,1.0f);
-    }
-    if(triangles.empty())draw->AddText(ImVec2(center.x-65.0f,center.y),IM_COL32(170,177,188,255),"No visible mesh");
+    return true;
 }
