@@ -1,13 +1,14 @@
 #pragma once
 #include "engine_core.h"
 #include "mesh_primitives.h"
+#include "material_system.h"
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>
 using NwrasMeshAssetId = std::uint32_t;
 constexpr NwrasMeshAssetId NWrasInvalidMeshAsset = 0;
-struct NwrasMeshRendererComponent { NwrasEntityId entity=NWrasInvalidEntity; NwrasMeshAssetId mesh=NWrasInvalidMeshAsset; bool visible=true; };
+struct NwrasMeshRendererComponent { NwrasEntityId entity=NWrasInvalidEntity; NwrasMeshAssetId mesh=NWrasInvalidMeshAsset; bool visible=true; NwrasMaterialId material=NWrasInvalidMaterial; };
 struct NwrasCameraComponent { NwrasEntityId entity=NWrasInvalidEntity; float verticalFovDegrees=60.0f; float nearClip=0.1f; float farClip=1000.0f; bool primary=false; };
 struct NwrasLightComponent {
  NwrasEntityId entity=NWrasInvalidEntity;
@@ -24,6 +25,11 @@ public:
  bool AttachMesh(NwrasEntityId entity,const NwrasMeshData& mesh);
  bool RemoveMesh(NwrasEntityId entity);
  bool SetMeshVisible(NwrasEntityId entity,bool visible);
+ NwrasTextureId CreateTexture(const NwrasTexture2D& texture);
+ NwrasMaterialId CreateMaterial(const NwrasMaterial& material);
+ bool SetMaterial(NwrasEntityId entity,NwrasMaterialId material);
+ const NwrasMaterial* Material(NwrasMaterialId material) const;
+ const NwrasTexture2D* Texture(NwrasTextureId texture) const;
  bool AddCamera(const NwrasCameraComponent& camera);
  bool AddLight(const NwrasLightComponent& light);
  const NwrasMeshRendererComponent* MeshRenderer(NwrasEntityId entity) const;
@@ -39,8 +45,12 @@ public:
 private:
  NwrasSceneGraph graph_;
  NwrasMeshAssetId nextMeshAsset_=1;
+ NwrasTextureId nextTexture_=1;
+ NwrasMaterialId nextMaterial_=1;
  std::unordered_map<NwrasMeshAssetId,NwrasMeshData> meshes_;
  std::unordered_map<NwrasEntityId,NwrasMeshRendererComponent> meshRenderers_;
+ std::unordered_map<NwrasTextureId,NwrasTexture2D> textures_;
+ std::unordered_map<NwrasMaterialId,NwrasMaterial> materials_;
  std::unordered_map<NwrasEntityId,NwrasCameraComponent> cameras_;
  std::unordered_map<NwrasEntityId,NwrasLightComponent> lights_;
 };
