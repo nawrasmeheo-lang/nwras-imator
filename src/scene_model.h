@@ -26,10 +26,10 @@ public:
  bool RemoveMesh(NwrasEntityId entity);
  bool SetMeshVisible(NwrasEntityId entity,bool visible);
  NwrasTextureId CreateTexture(const NwrasTexture2D& texture);
- NwrasMaterialId CreateMaterial(const NwrasMaterial& material);
+ NwrasMaterialId CreateMaterial(const NwrasSurfaceMaterial& material);
  bool SetMaterial(NwrasEntityId entity,NwrasMaterialId material);
- NwrasMaterial* Material(NwrasMaterialId material);
- const NwrasMaterial* Material(NwrasMaterialId material) const;
+ NwrasSurfaceMaterial* Material(NwrasMaterialId material);
+ const NwrasSurfaceMaterial* Material(NwrasMaterialId material) const;
  const NwrasTexture2D* Texture(NwrasTextureId texture) const;
  bool AddCamera(const NwrasCameraComponent& camera);
  bool AddLight(const NwrasLightComponent& light);
@@ -51,7 +51,7 @@ private:
  std::unordered_map<NwrasMeshAssetId,NwrasMeshData> meshes_;
  std::unordered_map<NwrasEntityId,NwrasMeshRendererComponent> meshRenderers_;
  std::unordered_map<NwrasTextureId,NwrasTexture2D> textures_;
- std::unordered_map<NwrasMaterialId,NwrasMaterial> materials_;
+ std::unordered_map<NwrasMaterialId,NwrasSurfaceMaterial> materials_;
  std::unordered_map<NwrasEntityId,NwrasCameraComponent> cameras_;
  std::unordered_map<NwrasEntityId,NwrasLightComponent> lights_;
 };
