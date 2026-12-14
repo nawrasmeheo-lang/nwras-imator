@@ -124,6 +124,8 @@ bool RedoTransform() {
 int gViewportTextureWidth = 0;
 int gViewportTextureHeight = 0;
 void InitializeDefaultScene() {
+    gTransformHistory.clear();
+    gTransformHistoryCursor = 0;
     gScene.Clear();
     gSceneRoot = gScene.CreateEntity("Scene Collection");
     const auto camera = gScene.CreateEntity("Camera", gSceneRoot);
