@@ -7,7 +7,6 @@ uint32_t gEntity = 0;
 int32_t gStartFrame = 1, gEndFrame = 60;
 NwrasTransformV1 gStart{}, gEnd{};
 bool gHasStart = false, gHasEnd = false;
-float gAlpha = 0.0f;
 
 bool Selected(uint32_t& id) {
     return gHost && gHost->get_selected_entity &&
@@ -43,17 +42,17 @@ void DrawPanel(const NwrasUiApiV1* ui, void*) {
     }
     if (ui->button("Capture End Key")) {
         NwrasTimelineStateV1 timeline{};
-        if (Capture(gEnd)) {
+        uint32_t id = 0;
+        if (gHasStart && Selected(id) && id == gEntity && gHost->get_local_transform &&
+            gHost->get_local_transform(gHost->host_context, id, &gEnd) &&
+            gHost->get_timeline_state && gHost->get_timeline_state(gHost->host_context, &timeline) &&
+            timeline.current_frame > gStartFrame) {
+            gEndFrame = timeline.current_frame;
             gHasEnd = true;
-            if (gHost->get_timeline_state && gHost->get_timeline_state(gHost->host_context, &timeline))
-                gEndFrame = timeline.current_frame;
         }
     }
     ui->text(gHasStart ? "Start key: captured" : "Start key: empty");
     ui->text(gHasEnd ? "End key: captured" : "End key: empty");
-    if (ui->struct_size >= sizeof(NwrasUiApiV1) && ui->slider_float) {
-        ui->slider_float("Preview blend", &gAlpha, 0.0f, 1.0f);
-    }
     if (ui->button("Apply At Current Frame") && gHasStart && gHasEnd &&
         gHost->set_local_transform && gEntity != 0) {
         NwrasTimelineStateV1 timeline{};
