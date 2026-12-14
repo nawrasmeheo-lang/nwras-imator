@@ -139,11 +139,13 @@ float Edge(float ax,float ay,float bx,float by,float px,float py) {
 }
 bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float pitchRadians,
     float targetX,float targetY,float targetZ,float cameraDistance,
-    NwrasEntityId selectedEntity,int width,int height,std::vector<ImU32>& pixels) {
+    NwrasEntityId selectedEntity,int width,int height,std::vector<ImU32>& pixels,std::vector<float>& depthBuffer) {
     if(width<1||height<1||width>1024||height>1024)return false;
-    pixels.assign(static_cast<std::size_t>(width)*height,IM_COL32(0,0,0,0));
-    std::vector<float> depthBuffer(static_cast<std::size_t>(width)*height,
-        std::numeric_limits<float>::infinity());
+    const std::size_t pixelCount=static_cast<std::size_t>(width)*static_cast<std::size_t>(height);
+    pixels.resize(pixelCount);
+    std::fill(pixels.begin(),pixels.end(),IM_COL32(0,0,0,0));
+    depthBuffer.resize(pixelCount);
+    std::fill(depthBuffer.begin(),depthBuffer.end(),std::numeric_limits<float>::infinity());
     cameraDistance=std::max(0.5f,std::min(250.0f,cameraDistance));
     constexpr float nearDepth=0.15f;
     const Point3 light={-0.35f,0.78f,0.52f};
