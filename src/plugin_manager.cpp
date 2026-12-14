@@ -73,12 +73,53 @@ NwrasPluginManager::NwrasPluginManager() {
     hostApi_.log_info=&LogInfo; hostApi_.log_error=&LogError;
     hostApi_.register_panel=&RegisterPanel; hostApi_.register_command=&RegisterCommand;
     hostApi_.register_menu_item=&RegisterMenuItem;
+    hostApi_.get_selected_entity=&GetSelectedEntity;
+    hostApi_.get_local_transform=&GetLocalTransform;
+    hostApi_.set_local_transform=&SetLocalTransform;
+    hostApi_.get_timeline_state=&GetTimelineState;
+    hostApi_.set_current_frame=&SetCurrentFrame;
     uiApi_.abi_version=NWRAS_PLUGIN_ABI_VERSION; uiApi_.struct_size=sizeof(uiApi_);
     uiApi_.text=&UiText; uiApi_.button=&UiButton; uiApi_.separator=&UiSeparator;
     uiApi_.checkbox=&UiCheckbox; uiApi_.input_int=&UiInputInt;
     uiApi_.slider_float=&UiSliderFloat; uiApi_.same_line=&UiSameLine;
 }
 NwrasPluginManager::~NwrasPluginManager(){ for(std::size_t i=0;i<libraries_.size();++i)Unload(i); }
+
+void NwrasPluginManager::SetRuntimeContext(NwrasScene* scene, NwrasEntityId* selectedEntity, int* currentFrame, bool* playing, int* startFrame, int* endFrame) {
+    scene_=scene; selectedEntity_=selectedEntity; currentFrame_=currentFrame; playing_=playing; startFrame_=startFrame; endFrame_=endFrame;
+}
+int32_t NwrasPluginManager::GetSelectedEntity(void* ctx, uint32_t* out) {
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||!self->selectedEntity_||!out||*self->selectedEntity_==NWrasInvalidEntity)return 0;
+    *out=*self->selectedEntity_; return 1;
+}
+int32_t NwrasPluginManager::GetLocalTransform(void* ctx,uint32_t id,NwrasTransformV1* out) {
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||!self->scene_||!out)return 0;
+    const auto* node=self->scene_->Graph().Find(id); if(!node)return 0;
+    out->position[0]=node->local.position.x; out->position[1]=node->local.position.y; out->position[2]=node->local.position.z;
+    out->rotation_xyzw[0]=node->local.rotation.x; out->rotation_xyzw[1]=node->local.rotation.y; out->rotation_xyzw[2]=node->local.rotation.z; out->rotation_xyzw[3]=node->local.rotation.w;
+    out->scale[0]=node->local.scale.x; out->scale[1]=node->local.scale.y; out->scale[2]=node->local.scale.z; return 1;
+}
+int32_t NwrasPluginManager::SetLocalTransform(void* ctx,uint32_t id,const NwrasTransformV1* in) {
+    auto* self=static_cast<NwrasPluginManager*>(ctx); if(!self||!self->scene_||!in)return 0;
+    NwrasCoreTransform t;
+    t.position={in->position[0],in->position[1],in->position[2]};
+    t.rotation={in->rotation_xyzw[0],in->rotation_xyzw[1],in->rotation_xyzw[2],in->rotation_xyzw[3]};
+    t.scale={in->scale[0],in->scale[1],in->scale[2]};
+    return self->scene_->SetEntityTransform(id,t)?1:0;
+}
+int32_t NwrasPluginManager::GetTimelineState(void* ctx,NwrasTimelineStateV1* out) {
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||!out||!self->currentFrame_||!self->startFrame_||!self->endFrame_||!self->playing_)return 0;
+    out->current_frame=*self->currentFrame_; out->start_frame=*self->startFrame_; out->end_frame=*self->endFrame_; out->is_playing=*self->playing_?1:0; return 1;
+}
+int32_t NwrasPluginManager::SetCurrentFrame(void* ctx,int32_t frame) {
+    auto* self=static_cast<NwrasPluginManager*>(ctx);
+    if(!self||!self->currentFrame_||!self->startFrame_||!self->endFrame_)return 0;
+    *self->currentFrame_=std::max(*self->startFrame_,std::min(*self->endFrame_,frame)); return 1;
+}
+
 void NwrasPluginManager::LogInfo(void*,const char* m){std::cout<<"[Nwras plugin] "<<(m?m:"")<<std::endl;}
 void NwrasPluginManager::LogError(void*,const char* m){std::cerr<<"[Nwras plugin error] "<<(m?m:"")<<std::endl;}
 void NwrasPluginManager::UiText(const char* value){ImGui::TextUnformatted(value?value:"");}
