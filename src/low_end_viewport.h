@@ -23,7 +23,8 @@ void DrawNwrasSceneMeshPreview(ImDrawList* draw, const NwrasScene& scene,
 // Render scene meshes into a transparent CPU color buffer using per-pixel depth testing.
 bool RenderNwrasSceneMeshPreview(const NwrasScene& scene, float yawRadians, float pitchRadians,
     float targetX, float targetY, float targetZ, float cameraDistance,
-    NwrasEntityId selectedEntity, int width, int height, std::vector<ImU32>& pixels);
+    NwrasEntityId selectedEntity, int width, int height, std::vector<ImU32>& pixels,
+    std::vector<float>& depthBuffer);
 
 // Pick the closest visible mesh under a pixel in the software viewport.
 bool PickNwrasSceneMesh(const NwrasScene& scene, float yawRadians, float pitchRadians,
