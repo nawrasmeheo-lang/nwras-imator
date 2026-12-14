@@ -38,7 +38,7 @@ target_include_directories(imgui_lib PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_D
 target_link_libraries(imgui_lib PUBLIC glfw)
 
 find_package(OpenGL REQUIRED)
-add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp)
+add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp src/engine_core.cpp)
 target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
 
@@ -71,4 +71,11 @@ if(BUILD_TESTING)
     )
     target_include_directories(nwras-render-scene-tests PRIVATE src)
     add_test(NAME render-scene-validation COMMAND nwras-render-scene-tests)
+
+    add_executable(nwras-engine-core-tests
+        tests/engine_core_tests.cpp
+        src/engine_core.cpp
+    )
+    target_include_directories(nwras-engine-core-tests PRIVATE src)
+    add_test(NAME engine-core-validation COMMAND nwras-engine-core-tests)
 endif()
