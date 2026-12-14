@@ -59,10 +59,9 @@ void DrawNwrasLowEndCubePreview(
     }
 
     // A subtle ground shadow helps the primitive read as a 3D object.
-    draw->AddEllipseFilled(
-        ImVec2(center.x + 2.0f, center.y + size * 0.88f),
-        ImVec2(size * 0.82f, size * 0.17f),
-        IM_COL32(8, 10, 14, 95), 0.0f, 32);
+    draw->AddCircleFilled(
+        ImVec2(center.x + 2.0f, center.y + size * 0.86f),
+        size * 0.25f, IM_COL32(8, 10, 14, 95), 24);
 
     const std::array<std::array<int, 4>, 6> faceIndices = {{
         {{0,1,2,3}}, {{4,7,6,5}}, {{0,4,5,1}},
@@ -108,7 +107,9 @@ void DrawNwrasLowEndCubePreview(
             static_cast<int>(g * shade),
             static_cast<int>(b * shade), 255);
         draw->AddConvexPolyFilled(points, 4, color);
-        draw->AddPolyline(points, 4, IM_COL32(31, 25, 25, 230), ImDrawFlags_Closed, 1.6f);
+        const ImU32 edge = IM_COL32(31, 25, 25, 230);
+        for (int edgeIndex = 0; edgeIndex < 4; ++edgeIndex)
+            draw->AddLine(points[edgeIndex], points[(edgeIndex + 1) % 4], edge, 1.6f);
     }
 
     draw->AddText(
