@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
+#include <cstddef>
 #include <vector>
 #include <cmath>
 #include <string>
