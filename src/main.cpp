@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
+#include <vector>
 #include <cmath>
 #include <string>
 #include <fstream>
@@ -77,6 +79,7 @@ NwrasPluginManager gPluginManager;
 NwrasScene gScene;
 NwrasEntityId gSceneRoot = NWrasInvalidEntity;
 NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
+GLuint gViewportTexture = 0;
 void InitializeDefaultScene() {
     gScene.Clear();
     gSceneRoot = gScene.CreateEntity("Scene Collection");
@@ -488,10 +491,27 @@ void DrawViewport() {
         gLowEndPreviewPitch = std::max(-1.15f, std::min(1.15f,
             gLowEndPreviewPitch + ImGui::GetIO().MouseDelta.y * 0.009f));
     }
-    const float previewSize = std::max(28.0f, std::min(avail.x, avail.y) * 0.155f);
-    DrawNwrasSceneMeshPreview(draw, gScene,
-        ImVec2(origin.x + avail.x * 0.50f, origin.y + avail.y * 0.49f),
-        previewSize, gLowEndPreviewYaw, gLowEndPreviewPitch, gSelectedEntity);
+    // Low-resolution software rasterizer with a real per-pixel depth buffer.
+    const float aspect = avail.x / std::max(1.0f, avail.y);
+    const int rasterWidth = aspect >= 1.0f ? 480 : std::max(180, static_cast<int>(360.0f * aspect));
+    const int rasterHeight = aspect >= 1.0f ? std::max(180, static_cast<int>(480.0f / aspect)) : 360;
+    std::vector<ImU32> rasterPixels;
+    if (RenderNwrasSceneMeshPreview(gScene, gLowEndPreviewYaw, gLowEndPreviewPitch,
+            gSelectedEntity, rasterWidth, rasterHeight, rasterPixels)) {
+        if (gViewportTexture == 0) glGenTextures(1, &gViewportTexture);
+        glBindTexture(GL_TEXTURE_2D, gViewportTexture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+        draw->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(gViewportTexture)),
+            origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
+            ImVec2(0,1), ImVec2(1,0));
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
 
     if (gShowGizmo) {
         const ImVec2 gizmo(origin.x+avail.x-48.0f, origin.y+48.0f);
@@ -507,7 +527,7 @@ void DrawViewport() {
         draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "LOW-END CPU VIEWPORT  /  SCENE MESHES");
         draw->AddText(ImVec2(origin.x+12,origin.y+29), IM_COL32(202,207,216,255), gObjects[gSelectedObject]);
         if (gShowStatistics)
-            draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Scene mesh preview  |  CPU projected triangles");
+            draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Scene rasterizer  |  CPU depth buffer");
     }
     ImGui::Dummy(avail);
     if (gShowViewportSidebar) {
