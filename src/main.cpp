@@ -50,6 +50,8 @@ bool gShowCursor = true;
 int gViewMode = 0;
 float gLowEndPreviewYaw = 0.62f;
 float gLowEndPreviewPitch = -0.38f;
+float gViewportTarget[3] = {0.0f, 0.0f, 0.0f};
+float gViewportCameraDistance = 8.0f;
 int gViewportShading = 0;
 char gOutlinerFilter[96] = "";
 bool gShowPreferences = false;
@@ -492,10 +494,34 @@ void DrawViewport() {
     const ImVec2 mouse = ImGui::GetIO().MousePos;
     const bool mouseInCanvas = mouse.x >= origin.x && mouse.x <= origin.x + avail.x &&
                                mouse.y >= origin.y && mouse.y <= origin.y + avail.y;
+    ImGuiIO& viewportIO = ImGui::GetIO();
     if (mouseInCanvas && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
-        gLowEndPreviewYaw += ImGui::GetIO().MouseDelta.x * 0.009f;
-        gLowEndPreviewPitch = std::max(-1.15f, std::min(1.15f,
-            gLowEndPreviewPitch + ImGui::GetIO().MouseDelta.y * 0.009f));
+        const float dx = viewportIO.MouseDelta.x;
+        const float dy = viewportIO.MouseDelta.y;
+        if (viewportIO.KeyShift) {
+            const float panScale = gViewportCameraDistance * 0.0022f;
+            const float cy = std::cos(gLowEndPreviewYaw), sy = std::sin(gLowEndPreviewYaw);
+            const float cp = std::cos(gLowEndPreviewPitch), sp = std::sin(gLowEndPreviewPitch);
+            const float moveRight = -dx * panScale;
+            const float moveUp = dy * panScale;
+            gViewportTarget[0] += moveRight * cy + moveUp * sy * sp;
+            gViewportTarget[1] += moveUp * cp;
+            gViewportTarget[2] -= moveRight * sy + moveUp * cy * sp;
+        } else {
+            gLowEndPreviewYaw += dx * 0.009f;
+            gLowEndPreviewPitch = std::max(-1.45f, std::min(1.45f,
+                gLowEndPreviewPitch + dy * 0.009f));
+        }
+    }
+    if (mouseInCanvas && viewportIO.MouseWheel != 0.0f) {
+        gViewportCameraDistance *= std::pow(0.88f, viewportIO.MouseWheel);
+        gViewportCameraDistance = std::max(1.0f, std::min(250.0f, gViewportCameraDistance));
+    }
+    if (mouseInCanvas && ImGui::IsKeyPressed(ImGuiKey_Home)) {
+        gViewportTarget[0] = gViewportTarget[1] = gViewportTarget[2] = 0.0f;
+        gViewportCameraDistance = 8.0f;
+        gLowEndPreviewYaw = 0.62f;
+        gLowEndPreviewPitch = -0.38f;
     }
     // Low-resolution software rasterizer with a real per-pixel depth buffer.
     const float aspect = avail.x / std::max(1.0f, avail.y);
@@ -503,6 +529,7 @@ void DrawViewport() {
     const int rasterHeight = aspect >= 1.0f ? std::max(180, static_cast<int>(480.0f / aspect)) : 360;
     std::vector<ImU32> rasterPixels;
     if (RenderNwrasSceneMeshPreview(gScene, gLowEndPreviewYaw, gLowEndPreviewPitch,
+            gViewportTarget[0], gViewportTarget[1], gViewportTarget[2], gViewportCameraDistance,
             gSelectedEntity, rasterWidth, rasterHeight, rasterPixels)) {
         if (gViewportTexture == 0) glGenTextures(1, &gViewportTexture);
         glBindTexture(GL_TEXTURE_2D, gViewportTexture);
@@ -537,7 +564,7 @@ void DrawViewport() {
         draw->AddText(ImVec2(gizmo.x-24,gizmo.y+12), IM_COL32(125,160,220,255), "Z");
     }
     if (gShowOverlays) {
-        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "LOW-END CPU VIEWPORT  /  SCENE MESHES");
+        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "CPU VIEWPORT  |  MMB Orbit  |  Shift+MMB Pan  |  Wheel Zoom  |  Home Reset");
         draw->AddText(ImVec2(origin.x+12,origin.y+29), IM_COL32(202,207,216,255), gObjects[gSelectedObject]);
         if (gShowStatistics)
             draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Scene rasterizer  |  CPU depth buffer");
