@@ -107,7 +107,7 @@ NwrasGeometryResult NwrasCreateUvSphere(float radius,std::uint32_t rings,std::ui
     }
     for(std::uint32_t y=0;y<rings;++y) for(std::uint32_t x=0;x<segments;++x) {
         const std::uint32_t a=y*row+x,b=a+row,c=a+1,d=b+1;
-        const std::uint32_t ix[]={a,b,c,c,b,d};
+        const std::uint32_t ix[]={a,c,b,c,d,b};
         mesh.indices.insert(mesh.indices.end(),ix,ix+6);
     }
     NwrasGeometryResult result; Finish(mesh,result); return result;
