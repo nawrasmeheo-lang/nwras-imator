@@ -265,6 +265,7 @@ void DrawTopBar() {
         if (ImGui::MenuItem("Workspace Layouts")) gShowLayoutManager = true;
         if (ImGui::MenuItem("Notifications")) gShowNotifications = true;
         if (ImGui::MenuItem("Editor Type Reference")) gShowEditorReference = true;
+        if (ImGui::MenuItem("Extension Manager")) gShowPluginManager = true;
         ImGui::Separator();
         ImGui::MenuItem("Reset Workspace", nullptr, false, false);
         ImGui::EndMenu();
