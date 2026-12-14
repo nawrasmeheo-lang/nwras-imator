@@ -92,10 +92,10 @@ void NwrasPluginManager::Scan(){
 #endif
     for(const auto& root:roots){
         std::error_code ec;if(!fs::is_directory(root,ec))continue;
-        for(fs::directory_iterator it(root,fs::directory_options::skip_permission_denied,ec),end;it!=end&&!ec;it.increment(ec)){
-            if(!it->is_directory(ec))continue;
-            auto folder=fs::weakly_canonical(it->path(),ec);if(ec){ec.clear();continue;}
-            std::ifstream in(folder/"manifest.json");if(!in)continue;
+        for(fs::recursive_directory_iterator it(root,fs::directory_options::skip_permission_denied,ec),end;it!=end&&!ec;it.increment(ec)){
+            if(!it->is_regular_file(ec)||it->path().filename()!="manifest.json")continue;
+            auto folder=fs::weakly_canonical(it->path().parent_path(),ec);if(ec){ec.clear();continue;}
+            std::ifstream in(it->path());if(!in)continue;
             std::string json((std::istreambuf_iterator<char>(in)),{});
             NwrasPluginRecord p;p.folder=folder.string();
             p.id=JsonString(json,"id");p.name=JsonString(json,"name");p.version=JsonString(json,"version");
