@@ -36,6 +36,7 @@ void DrawPanel(const NwrasUiApiV1* ui, void*) {
         NwrasTimelineStateV1 timeline{};
         if (Capture(gStart)) {
             gHasStart = true;
+            gHasEnd = false;
             if (gHost->get_timeline_state && gHost->get_timeline_state(gHost->host_context, &timeline))
                 gStartFrame = timeline.current_frame;
         }
