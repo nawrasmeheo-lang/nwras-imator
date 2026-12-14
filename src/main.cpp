@@ -1105,6 +1105,7 @@ void DrawPluginManager() {
             ImGui::TextDisabled("%s  |  %s  |  %s", p.id.c_str(), p.language.c_str(), p.author.c_str());
             if (!p.description.empty()) ImGui::TextWrapped("%s", p.description.c_str());
             ImGui::TextDisabled("%s", p.status.c_str());
+            ImGui::TextDisabled("Location: %s", p.folder.c_str());
             ImGui::EndGroup();
             ImGui::SameLine();
             if (p.loaded) {
@@ -1113,6 +1114,10 @@ void DrawPluginManager() {
                 ImGui::BeginDisabled(p.status == "Invalid manifest" || p.status == "Unsupported language" || p.status == "Python runtime not integrated" || p.status == "Duplicate extension ID");
                 if (ImGui::Button("Enable")) { pendingExtension = static_cast<int>(i); ImGui::OpenPopup("Confirm Extension Load"); }
                 ImGui::EndDisabled();
+            }
+            if (p.folder.find(".nwras-imator") != std::string::npos) {
+                ImGui::SameLine();
+                if (ImGui::Button("Uninstall")) gPluginManager.Uninstall(i);
             }
             ImGui::Separator();
             ImGui::PopID();
@@ -1129,7 +1134,8 @@ void DrawPluginManager() {
                 if (ImGui::Button("Cancel", ImVec2(100, 0))) { pendingExtension = -1; ImGui::CloseCurrentPopup(); }
             } else { pendingExtension = -1; ImGui::CloseCurrentPopup(); }
             ImGui::EndPopup();
-        }\n        if (!gPluginManager.LastError().empty()) {
+        }
+        if (!gPluginManager.LastError().empty()) {
             ImGui::TextColored(ImVec4(1.0f, 0.42f, 0.35f, 1.0f), "%s", gPluginManager.LastError().c_str());
         }
         ImGui::Spacing();
