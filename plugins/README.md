@@ -98,7 +98,6 @@ Then open **Window → Extension Manager**, scan, and enable **C++ Hello Extensi
 The example binary is emitted next to its manifest. On Windows it is a DLL; on Linux
 it is a shared object; on macOS it is a dylib.
 
-The extension UI callback ABI currently exposes ImGui drawing directly, so native UI
-extensions must be built against the ImGui version used by this application. This is
-an initial native API, not a stable cross-version UI toolkit. Python UI registration
-is not implemented yet.
+The extension UI callback receives a small host-owned `NwrasUiApiV1` table (text, button,
+and separator). Extensions do not include or link ImGui directly. This is an intentionally
+small first UI surface; richer controls and Python UI registration are future work.
