@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "nwras_plugin.h"
+#include "scene_model.h"
 struct NwrasPluginRecord {
     std::string id, name, version, author, language, entry, folder, status, description;
     std::vector<std::string> permissions, platforms;
@@ -18,6 +19,7 @@ public:
     void Unload(std::size_t index);
     void DrawRegisteredUI();
     void DrawMenus();
+    void SetRuntimeContext(NwrasScene*, NwrasEntityId*, int*, bool*, int*, int*);
     const std::vector<NwrasPluginRecord>& Plugins() const { return plugins_; }
     const std::string& LastError() const { return lastError_; }
 private:
@@ -33,6 +35,17 @@ private:
     std::string lastError_, initializingPluginId_;
     NwrasHostApiV1 hostApi_{};
     NwrasUiApiV1 uiApi_{};
+    NwrasScene* scene_ = nullptr;
+    NwrasEntityId* selectedEntity_ = nullptr;
+    int* currentFrame_ = nullptr;
+    bool* playing_ = nullptr;
+    int* startFrame_ = nullptr;
+    int* endFrame_ = nullptr;
+    static int32_t GetSelectedEntity(void*, uint32_t*);
+    static int32_t GetLocalTransform(void*, uint32_t, NwrasTransformV1*);
+    static int32_t SetLocalTransform(void*, uint32_t, const NwrasTransformV1*);
+    static int32_t GetTimelineState(void*, NwrasTimelineStateV1*);
+    static int32_t SetCurrentFrame(void*, int32_t);
     static void LogInfo(void*, const char*);
     static void LogError(void*, const char*);
     static void UiText(const char*);
