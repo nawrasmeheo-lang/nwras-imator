@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include "plugin_manager.h"
+#include "render_backend.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -67,7 +68,9 @@ int gSelectedRecentProject = 0;
 bool gShowNotifications = false;
 bool gShowEditorReference = false;
 bool gShowPluginManager = false;
+bool gShowRenderSettings = false;
 NwrasPluginManager gPluginManager;
+NwrasRenderBackendRegistry gRenderBackends;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -679,6 +682,47 @@ void DrawTimeline() {
     ImGui::EndChild();
     ImGui::End();
 }
+void DrawRenderSettings() {
+    if (!gShowRenderSettings) return;
+    ImGui::SetNextWindowSize(ImVec2(620, 470), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Render Settings", &gShowRenderSettings)) {
+        ImGui::TextDisabled("HYBRID RENDER PIPELINE");
+        ImGui::TextWrapped("NWras Imator is being prepared for separate real-time viewport and final-quality rendering backends.");
+        ImGui::Separator();
+
+        ImGui::Text("Viewport Renderer");
+        const char* viewportNames[] = {"Legacy OpenGL UI Preview", "Google Filament (not integrated)"};
+        int viewportChoice = gRenderBackends.ViewportBackend() == "filament" ? 1 : 0;
+        if (ImGui::Combo("##ViewportRenderer", &viewportChoice, viewportNames, IM_ARRAYSIZE(viewportNames))) {
+            if (viewportChoice == 1) gRenderBackends.SetViewportBackend("filament");
+            else gRenderBackends.SetViewportBackend("legacy-opengl-preview");
+        }
+        ImGui::TextDisabled("Current: %s", gRenderBackends.Find(gRenderBackends.ViewportBackend())->status.c_str());
+
+        ImGui::Spacing();
+        ImGui::Text("Final Renderer");
+        ImGui::Text("Blender Cycles");
+        ImGui::SameLine();
+        ImGui::TextDisabled("(not integrated yet)");
+        ImGui::TextWrapped("Cycles is the planned path-tracing backend. It cannot render this project's scene until the scene, geometry, camera, material and light bridge is implemented.");
+
+        ImGui::Separator();
+        ImGui::TextDisabled("BACKEND REGISTRY");
+        for (const auto& backend : gRenderBackends.Backends()) {
+            ImGui::PushID(backend.id.c_str());
+            ImGui::Text("%s", backend.name.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("[%s]", backend.status.c_str());
+            ImGui::TextWrapped("%s", backend.description.c_str());
+            ImGui::Spacing();
+            ImGui::PopID();
+        }
+        ImGui::Separator();
+        ImGui::TextDisabled("The current viewport remains the existing UI preview. No real 3D scene rendering or final image rendering is claimed yet.");
+    }
+    ImGui::End();
+}
+
 void DrawAuxiliaryWindows() {
     if (gShowPreferences) {
         ImGui::SetNextWindowSize(ImVec2(540,440),ImGuiCond_FirstUseEver);
@@ -1216,6 +1260,7 @@ int main() {
         DrawOutliner();
         DrawProperties();
         DrawTimeline();
+        DrawRenderSettings();
         DrawAuxiliaryWindows();
         DrawHelpWindows();
         DrawRemainingPanels();
