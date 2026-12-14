@@ -121,8 +121,8 @@ void DrawNwrasLowEndCubePreview(
 
 
 namespace {
-struct RasterVertex { float x,y,depth; };
-struct ClipVertex { Point3 position; };
+struct RasterVertex { float x,y,depth,invDepth,uOverDepth,vOverDepth; };
+struct ClipVertex { Point3 position; NwrasGeometryVec2 uv; };
 Point3 TransformScenePoint(const NwrasMat4& m,const NwrasGeometryVec3& p) {
     return {m.value[0]*p.x+m.value[4]*p.y+m.value[8]*p.z+m.value[12],
             m.value[1]*p.x+m.value[5]*p.y+m.value[9]*p.z+m.value[13],
@@ -150,14 +150,17 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
     constexpr float nearDepth=0.15f;
     const Point3 light={-0.35f,0.78f,0.52f};
     const float focal=3.4f*static_cast<float>(std::min(width,height))*0.62f;
-    auto rasterize=[&](const ClipVertex& a,const ClipVertex& b,const ClipVertex& c,ImU32 color) {
+    auto rasterize=[&](const ClipVertex& a,const ClipVertex& b,const ClipVertex& c,ImU32 color,const NwrasTexture2D* texture) {
         const Point3 points[3]={a.position,b.position,c.position};
         RasterVertex s[3];
         for(int i=0;i<3;++i) {
             const float d=cameraDistance-points[i].z;
             if(d<nearDepth)return;
+            const float invDepth=1.0f/d;
+            const float u=i==0?a.uv.x:(i==1?b.uv.x:c.uv.x);
+            const float v=i==0?a.uv.y:(i==1?b.uv.y:c.uv.y);
             s[i]={width*0.5f+points[i].x*focal/d,
-                  height*0.5f-points[i].y*focal/d,d};
+                  height*0.5f-points[i].y*focal/d,d,invDepth,u*invDepth,v*invDepth};
         }
         const float area=Edge(s[0].x,s[0].y,s[1].x,s[1].y,s[2].x,s[2].y);
         if(std::fabs(area)<0.00001f)return;
@@ -175,7 +178,18 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             const std::size_t index=static_cast<std::size_t>(y)*width+x;
             if(z>=depthBuffer[index])continue;
             depthBuffer[index]=z;
-            pixels[index]=color;
+            if(texture) {
+                const float reciprocal=w0*s[0].invDepth+w1*s[1].invDepth+w2*s[2].invDepth;
+                if(reciprocal>1.0e-8f) {
+                    const float u=(w0*s[0].uOverDepth+w1*s[1].uOverDepth+w2*s[2].uOverDepth)/reciprocal;
+                    const float v=(w0*s[0].vOverDepth+w1*s[1].vOverDepth+w2*s[2].vOverDepth)/reciprocal;
+                    const auto texel=NwrasSampleTexture(*texture,u,v);
+                    const int red=static_cast<int>(((color>>IM_COL32_R_SHIFT)&255)*texel.r);
+                    const int green=static_cast<int>(((color>>IM_COL32_G_SHIFT)&255)*texel.g);
+                    const int blue=static_cast<int>(((color>>IM_COL32_B_SHIFT)&255)*texel.b);
+                    pixels[index]=IM_COL32(red,green,blue,static_cast<int>(texel.a*255.0f));
+                } else pixels[index]=color;
+            } else pixels[index]=color;
         }
     };
     for(const auto entity:scene.MeshEntities()) {
@@ -185,7 +199,14 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
         const auto* mesh=scene.MeshAsset(renderer->mesh);
         if(!mesh)continue;
         const auto world=scene.Graph().WorldMatrix(entity);
-        const ImU32 base=entity==selectedEntity?IM_COL32(242,153,91,255):IM_COL32(190,104,69,255);
+        const auto* material=scene.Material(renderer->material);
+        const NwrasTexture2D* texture=material?scene.Texture(material->baseColorTexture):nullptr;
+        const float selectionTint=entity==selectedEntity?1.18f:1.0f;
+        const NwrasColor4 baseColor=material?material->baseColor:NwrasColor4{0.74f,0.41f,0.27f,1.0f};
+        const ImU32 base=IM_COL32(std::min(255,static_cast<int>(baseColor.r*255.0f*selectionTint)),
+            std::min(255,static_cast<int>(baseColor.g*255.0f*selectionTint)),
+            std::min(255,static_cast<int>(baseColor.b*255.0f*selectionTint)),
+            static_cast<int>(baseColor.a*255.0f));
         for(std::size_t i=0;i+2<mesh->indices.size();i+=3) {
             const auto ia=mesh->indices[i],ib=mesh->indices[i+1],ic=mesh->indices[i+2];
             if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
@@ -194,6 +215,7 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             for(int k=0;k<3;++k) {
                 const Point3 worldPoint=TransformScenePoint(world,mesh->vertices[indices[k]].position);
                 polygon[k].position=Rotate({worldPoint.x-targetX,worldPoint.y-targetY,worldPoint.z-targetZ},yawRadians,pitchRadians);
+                polygon[k].uv=mesh->vertices[indices[k]].uv;
             }
             ClipVertex clipped[4];
             int clippedCount=0;
@@ -204,9 +226,13 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
                 const bool currentInside=dc>=nearDepth,previousInside=dp>=nearDepth;
                 if(currentInside!=previousInside) {
                     const float t=(nearDepth-dp)/(dc-dp);
-                    clipped[clippedCount++]={ {previous.x+(current.x-previous.x)*t,
+                    const auto& previousUv=polygon[(k+2)%3].uv;
+                    const auto& currentUv=polygon[k].uv;
+                    clipped[clippedCount++]={{previous.x+(current.x-previous.x)*t,
                                                previous.y+(current.y-previous.y)*t,
-                                               previous.z+(current.z-previous.z)*t} };
+                                               previous.z+(current.z-previous.z)*t},
+                                              {previousUv.x+(currentUv.x-previousUv.x)*t,
+                                               previousUv.y+(currentUv.y-previousUv.y)*t}};
                 }
                 if(currentInside)clipped[clippedCount++]={current};
             }
@@ -217,7 +243,7 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             const float shade=0.28f+std::max(0.0f,Dot(normal,light)/nl)*0.72f;
             const ImU32 color=SceneShade(base,shade);
             for(int k=1;k+1<clippedCount;++k)
-                rasterize(clipped[0],clipped[k],clipped[k+1],color);
+                rasterize(clipped[0],clipped[k],clipped[k+1],color,texture);
         }
     }
     return true;
