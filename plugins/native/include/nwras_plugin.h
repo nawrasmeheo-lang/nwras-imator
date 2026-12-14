@@ -49,6 +49,8 @@ typedef struct NwrasMenuItemV1 {
     void (*execute)(void* user_data);
     void* user_data;
 } NwrasMenuItemV1;
+typedef struct NwrasTransformV1 { float position[3]; float rotation_xyzw[4]; float scale[3]; } NwrasTransformV1;
+typedef struct NwrasTimelineStateV1 { int32_t current_frame, start_frame, end_frame, is_playing; } NwrasTimelineStateV1;
 typedef struct NwrasHostApiV1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -59,6 +61,12 @@ typedef struct NwrasHostApiV1 {
     int32_t (*register_command)(void* host_context, const NwrasCommandV1* command);
     /* Optional tail field; check host_api->struct_size before use. */
     int32_t (*register_menu_item)(void* host_context, const NwrasMenuItemV1* item);
+    /* Optional scene and timeline callbacks; check struct_size first. */
+    int32_t (*get_selected_entity)(void*, uint32_t*);
+    int32_t (*get_local_transform)(void*, uint32_t, NwrasTransformV1*);
+    int32_t (*set_local_transform)(void*, uint32_t, const NwrasTransformV1*);
+    int32_t (*get_timeline_state)(void*, NwrasTimelineStateV1*);
+    int32_t (*set_current_frame)(void*, int32_t);
 } NwrasHostApiV1;
 typedef struct NwrasPluginInfoV1 {
     uint32_t abi_version;
