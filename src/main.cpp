@@ -290,8 +290,12 @@ void DrawTopBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Render")) {
-        ImGui::MenuItem("Render Image", "F12"); ImGui::MenuItem("Render Animation", "Ctrl+F12");
-        ImGui::MenuItem("View Render"); ImGui::EndMenu();
+        if (ImGui::MenuItem("Render Settings")) gShowRenderSettings = true;
+        ImGui::Separator();
+        ImGui::MenuItem("Render Image", "F12", false, false);
+        ImGui::MenuItem("Render Animation", "Ctrl+F12", false, false);
+        ImGui::MenuItem("View Render", nullptr, false, false);
+        ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Window")) {
         if (ImGui::BeginMenu("Editor Areas")) {
