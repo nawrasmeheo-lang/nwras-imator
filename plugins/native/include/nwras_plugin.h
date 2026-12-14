@@ -12,12 +12,18 @@ extern "C" {
 #define NWRAS_PLUGIN_ABI_VERSION 1u
 #define NWRAS_PLUGIN_ENTRY_SYMBOL "nwras_plugin_init"
 
+/* All strings are UTF-8 and borrowed for the duration of the callback. */
 typedef struct NwrasUiApiV1 {
     uint32_t abi_version;
     uint32_t struct_size;
     void (*text)(const char* text);
     int32_t (*button)(const char* label);
     void (*separator)(void);
+    /* Optional tail fields: check struct_size before using them. */
+    int32_t (*checkbox)(const char* label, int32_t* value);
+    int32_t (*input_int)(const char* label, int32_t* value);
+    int32_t (*slider_float)(const char* label, float* value, float min_value, float max_value);
+    void (*same_line)(void);
 } NwrasUiApiV1;
 typedef void (*NwrasUiCallbackV1)(const NwrasUiApiV1* ui, void* user_data);
 typedef struct NwrasPanelV1 {
