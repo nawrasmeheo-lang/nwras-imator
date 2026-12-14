@@ -2,7 +2,6 @@
 #include <string>
 #include <vector>
 #include "nwras_plugin.h"
-
 struct NwrasPluginRecord {
     std::string id, name, version, author, language, entry, folder, status;
     bool loaded = false;
@@ -20,16 +19,19 @@ public:
 private:
     struct LoadedLibrary { void* handle = nullptr; NwrasPluginShutdownV1 shutdown = nullptr; };
     struct PanelRecord { std::string owner, id, title; NwrasUiCallbackV1 draw = nullptr; void* userData = nullptr; bool open = true; };
-    struct CommandRecord { std::string owner, id, label; NwrasUiCallbackV1 execute = nullptr; void* userData = nullptr; };
+    struct CommandRecord { std::string owner, id, label; void (*execute)(void*) = nullptr; void* userData = nullptr; };
     std::vector<NwrasPluginRecord> plugins_;
     std::vector<LoadedLibrary> libraries_;
     std::vector<PanelRecord> panels_;
     std::vector<CommandRecord> commands_;
-    std::string lastError_;
-    std::string initializingPluginId_;
+    std::string lastError_, initializingPluginId_;
     NwrasHostApiV1 hostApi_{};
+    NwrasUiApiV1 uiApi_{};
     static void LogInfo(void*, const char*);
     static void LogError(void*, const char*);
+    static void UiText(const char*);
+    static int32_t UiButton(const char*);
+    static void UiSeparator();
     static int32_t RegisterPanel(void*, const NwrasPanelV1*);
     static int32_t RegisterCommand(void*, const NwrasCommandV1*);
 };
