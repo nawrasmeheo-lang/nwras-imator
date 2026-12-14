@@ -50,3 +50,25 @@ See `manifest.schema.json` for the initial manifest contract and `examples/` for
 3. Embed or launch a managed Python runtime and implement the documented `nwras` module.
 4. Add a registry for menus, commands, panels, and workspace contributions.
 5. Add a signed package format and extension browser after local loading works.
+
+
+## Native extension manager (first implementation)
+
+The application now includes a local extension manager in `src/plugin_manager.*`.
+Open **Window → Extension Manager** to rescan, enable, or disable extensions.
+The manager searches:
+
+- `./plugins/<extension-folder>/manifest.json` relative to the application working directory.
+- `~/.nwras-imator/plugins/<extension-folder>/manifest.json` on Unix-like systems.
+- `%USERPROFILE%/.nwras-imator/plugins/<extension-folder>/manifest.json` on Windows.
+
+For C++ and Rust, `entry` must name a shared library relative to the extension folder.
+The library must export `nwras_plugin_init`; `nwras_plugin_shutdown` is optional.
+The loader checks the ABI version, structure size, and that the runtime plugin ID matches
+the manifest. It also rejects entry paths that resolve outside the extension directory.
+
+**Current limitations:** Python manifests are listed but cannot be executed yet. This manager
+does not install, update, sign, sandbox, or verify downloaded packages. Native code executes
+inside the application process with the user's permissions. Only load extensions from sources
+you trust. The manifest reader is intentionally a small metadata reader, not a complete JSON
+Schema validator.
