@@ -41,3 +41,18 @@ find_package(OpenGL REQUIRED)
 add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp)
 target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
+
+
+# Buildable example extension. The output is written beside its manifest.
+add_library(nwras-example-hello MODULE plugins/examples/cpp/hello_plugin.cpp)
+target_include_directories(nwras-example-hello PRIVATE
+    plugins/native/include
+    ${imgui_SOURCE_DIR}
+)
+target_link_libraries(nwras-example-hello PRIVATE imgui_lib)
+set_target_properties(nwras-example-hello PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "hello_plugin"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
+)
