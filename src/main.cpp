@@ -1136,6 +1136,7 @@ int main() {
         DrawRemainingPanels();
         DrawInterfaceFinishing();
         DrawPluginManager();
+        gPluginManager.DrawRegisteredUI();
         DrawStatusBar();
 
         ImGui::Render();
