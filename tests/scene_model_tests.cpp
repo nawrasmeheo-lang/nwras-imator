@@ -3,7 +3,7 @@
 #include <iostream>
 int main(){
  {NwrasScene s;auto root=s.CreateEntity("Collection");auto c=s.CreatePrimitiveEntity("Cube",root);auto p=s.CreatePrimitiveEntity("Plane",root);auto u=s.CreatePrimitiveEntity("UV Sphere",root);
- assert(c.success&&p.success&&u.success&&s.EntityCount()==4&&s.MeshAssetCount()==3);
+ assert(c.success&&p.success&&u.success&&c.entity!=NWrasInvalidEntity&&p.entity!=NWrasInvalidEntity&&u.entity!=NWrasInvalidEntity&&s.EntityCount()==4&&s.MeshAssetCount()==3);
  auto ids=s.MeshEntities();assert(ids.size()==3);for(auto id:ids){auto* comp=s.MeshRenderer(id);assert(comp&&comp->visible);auto* mesh=s.MeshAsset(comp->mesh);assert(mesh&&NwrasValidateMesh(*mesh));}
  assert(s.DestroyEntity(root)&&s.EntityCount()==0&&s.MeshAssetCount()==0);}
  {NwrasScene s;auto a=s.CreateEntity("A"),b=s.CreateEntity("B");auto cube=NwrasCreateCube();assert(cube.success&&s.AttachMesh(a,cube.mesh)&&s.AttachMesh(b,cube.mesh));
