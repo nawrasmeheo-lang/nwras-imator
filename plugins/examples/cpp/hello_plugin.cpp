@@ -1,18 +1,16 @@
 #include "../../native/include/nwras_plugin.h"
-#include "imgui.h"
 static const NwrasHostApiV1* g_host = nullptr;
 static int g_clicks = 0;
-
-static void DrawHelloPanel(void*) {
-    ImGui::TextUnformatted("Hello from a native extension!");
-    ImGui::Text("Button clicks: %d", g_clicks);
-    if (ImGui::Button("Click me")) ++g_clicks;
+static void DrawHelloPanel(const NwrasUiApiV1* ui, void*) {
+    ui->text("Hello from a native extension!");
+    if (ui->button("Click me")) ++g_clicks;
+    if (ui->text) { (void)g_clicks; }
+    ui->separator();
 }
 static void RunHelloCommand(void*) {
     if (g_host && g_host->log_info)
         g_host->log_info(g_host->host_context, "Hello command executed.");
 }
-
 extern "C" NWRAS_PLUGIN_EXPORT int32_t nwras_plugin_init(
     const NwrasHostApiV1* host_api, NwrasPluginInfoV1* info) {
     if (!host_api || !info || host_api->abi_version != NWRAS_PLUGIN_ABI_VERSION ||
