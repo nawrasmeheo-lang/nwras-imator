@@ -65,6 +65,7 @@ bool NwrasScene::SetMaterial(NwrasEntityId entity,NwrasMaterialId material){
  if(it==meshRenderers_.end()||(material!=NWrasInvalidMaterial&&materials_.find(material)==materials_.end()))return false;
  it->second.material=material;return true;
 }
+NwrasMaterial* NwrasScene::Material(NwrasMaterialId id){auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;}
 const NwrasMaterial* NwrasScene::Material(NwrasMaterialId id)const{
  auto it=materials_.find(id);return it==materials_.end()?nullptr:&it->second;
 }
