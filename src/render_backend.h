@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render_pipeline.h"
+
 #include <string>
 #include <vector>
 
