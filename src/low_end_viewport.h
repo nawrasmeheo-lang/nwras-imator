@@ -24,3 +24,8 @@ void DrawNwrasSceneMeshPreview(ImDrawList* draw, const NwrasScene& scene,
 bool RenderNwrasSceneMeshPreview(const NwrasScene& scene, float yawRadians, float pitchRadians,
     float targetX, float targetY, float targetZ, float cameraDistance,
     NwrasEntityId selectedEntity, int width, int height, std::vector<ImU32>& pixels);
+
+// Pick the closest visible mesh under a pixel in the software viewport.
+bool PickNwrasSceneMesh(const NwrasScene& scene, float yawRadians, float pitchRadians,
+    float targetX, float targetY, float targetZ, float cameraDistance,
+    int width, int height, float pixelX, float pixelY, NwrasEntityId& pickedEntity);
