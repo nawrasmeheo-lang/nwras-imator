@@ -43,7 +43,7 @@ bool NwrasLoadTexturePpm(const std::string& path,NwrasTexture2D& texture,std::st
         }
         while(in.get(ch)){
             if(std::isspace(static_cast<unsigned char>(ch))) {
-                if(ch=='\\r'&&in.peek()=='\\n')in.get();
+                if(ch=='\r'&&in.peek()=='\n')in.get();
                 break;
             }
             value.push_back(ch);
