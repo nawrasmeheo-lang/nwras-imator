@@ -152,7 +152,7 @@ void SetupDockLayout() {
     ImGuiID center = dockspaceId;
     ImGuiID left = 0, right = 0, bottom = 0;
     ImGuiID outliner = 0, properties = 0;
-    ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.052f, &left, &center);
+    ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.070f, &left, &center);
     ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.225f, &right, &center);
     ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.205f, &bottom, &center);
     ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.64f, &properties, &outliner);
