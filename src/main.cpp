@@ -1100,13 +1100,13 @@ void DrawPluginManager() {
                 if (ImGui::Button("Disable")) gPluginManager.Unload(i);
             } else {
                 ImGui::BeginDisabled(p.status == "Invalid manifest" || p.status == "Unsupported language" || p.status == "Python runtime not integrated" || p.status == "Duplicate extension ID");
-                if (ImGui::Button("Enable")) gPluginManager.Load(i);
+                if (ImGui::Button("Enable")) { pendingExtension = static_cast<int>(i); ImGui::OpenPopup("Confirm Extension Load"); }
                 ImGui::EndDisabled();
             }
             ImGui::Separator();
             ImGui::PopID();
         }
-        if (!gPluginManager.LastError().empty()) {
+        if (ImGui::BeginPopupModal("Confirm Extension Load", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {\n            if (pendingExtension >= 0 && static_cast<std::size_t>(pendingExtension) < items.size()) {\n                const auto& candidate = items[static_cast<std::size_t>(pendingExtension)];\n                ImGui::Text("Load extension %s?", candidate.name.c_str());\n                ImGui::TextWrapped("Publisher: %s\\nVersion: %s\\nLocation: %s", candidate.author.c_str(), candidate.version.c_str(), candidate.folder.c_str());\n                ImGui::Separator();\n                ImGui::TextWrapped("Declared permissions are informational only in this version. Native extensions run in-process and can access files, network, and other resources allowed to this application. Only continue if you trust this publisher and binary.");\n                if (ImGui::Button("Load extension", ImVec2(150, 0))) { gPluginManager.Load(static_cast<std::size_t>(pendingExtension)); pendingExtension = -1; ImGui::CloseCurrentPopup(); }\n                ImGui::SameLine();\n                if (ImGui::Button("Cancel", ImVec2(100, 0))) { pendingExtension = -1; ImGui::CloseCurrentPopup(); }\n            } else { pendingExtension = -1; ImGui::CloseCurrentPopup(); }\n            ImGui::EndPopup();\n        }\n        if (!gPluginManager.LastError().empty()) {
             ImGui::TextColored(ImVec4(1.0f, 0.42f, 0.35f, 1.0f), "%s", gPluginManager.LastError().c_str());
         }
         ImGui::Spacing();
