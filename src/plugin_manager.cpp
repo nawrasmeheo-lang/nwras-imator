@@ -63,6 +63,8 @@ NwrasPluginManager::NwrasPluginManager() {
     hostApi_.register_panel=&RegisterPanel; hostApi_.register_command=&RegisterCommand;
     uiApi_.abi_version=NWRAS_PLUGIN_ABI_VERSION; uiApi_.struct_size=sizeof(uiApi_);
     uiApi_.text=&UiText; uiApi_.button=&UiButton; uiApi_.separator=&UiSeparator;
+    uiApi_.checkbox=&UiCheckbox; uiApi_.input_int=&UiInputInt;
+    uiApi_.slider_float=&UiSliderFloat; uiApi_.same_line=&UiSameLine;
 }
 NwrasPluginManager::~NwrasPluginManager(){ for(std::size_t i=0;i<libraries_.size();++i)Unload(i); }
 void NwrasPluginManager::LogInfo(void*,const char* m){std::cout<<"[Nwras plugin] "<<(m?m:"")<<std::endl;}
@@ -70,6 +72,16 @@ void NwrasPluginManager::LogError(void*,const char* m){std::cerr<<"[Nwras plugin
 void NwrasPluginManager::UiText(const char* value){ImGui::TextUnformatted(value?value:"");}
 int32_t NwrasPluginManager::UiButton(const char* label){return ImGui::Button(label?label:"")?1:0;}
 void NwrasPluginManager::UiSeparator(){ImGui::Separator();}
+int32_t NwrasPluginManager::UiCheckbox(const char* label,int32_t* value){
+    if(!value)return 0; bool v=*value!=0; const bool changed=ImGui::Checkbox(label?label:"",&v); *value=v?1:0; return changed?1:0;
+}
+int32_t NwrasPluginManager::UiInputInt(const char* label,int32_t* value){
+    if(!value)return 0; int v=*value; const bool changed=ImGui::InputInt(label?label:"",&v); *value=v; return changed?1:0;
+}
+int32_t NwrasPluginManager::UiSliderFloat(const char* label,float* value,float minValue,float maxValue){
+    if(!value||minValue>maxValue)return 0; return ImGui::SliderFloat(label?label:"",value,minValue,maxValue)?1:0;
+}
+void NwrasPluginManager::UiSameLine(){ImGui::SameLine();}
 int32_t NwrasPluginManager::RegisterPanel(void* ctx,const NwrasPanelV1* p){
     auto* self=static_cast<NwrasPluginManager*>(ctx);
     if(!self||self->initializingPluginId_.empty()||!p||p->struct_size<sizeof(NwrasPanelV1)||!p->id||!p->title||!p->draw)return 1;
@@ -90,7 +102,9 @@ void NwrasPluginManager::Scan(){
 #ifdef _WIN32
     if(const char* home=std::getenv("USERPROFILE"))roots.emplace_back(fs::path(home)/".nwras-imator"/"plugins");
 #endif
-    for(const auto& root:roots){
+    std::vector<fs::path> canonicalRoots;
+    for(const auto& root:roots){std::error_code ec;auto canonical=fs::weakly_canonical(root,ec);if(!ec)canonicalRoots.push_back(canonical);}
+    for(const auto& root:canonicalRoots){
         std::error_code ec;if(!fs::is_directory(root,ec))continue;
         for(fs::recursive_directory_iterator it(root,fs::directory_options::skip_permission_denied,ec),end;it!=end&&!ec;it.increment(ec)){
             if(!it->is_regular_file(ec)||it->path().filename()!="manifest.json")continue;
@@ -108,10 +122,14 @@ void NwrasPluginManager::Scan(){
         }
     }
     std::sort(plugins_.begin(),plugins_.end(),[](const auto&a,const auto&b){return a.id<b.id;});
+    for(std::size_t i=1;i<plugins_.size();++i)if(!plugins_[i].id.empty()&&plugins_[i-1].id==plugins_[i].id){
+        plugins_[i].status="Duplicate extension ID";plugins_[i-1].status="Duplicate extension ID";
+    }
     libraries_.resize(plugins_.size());
 }
 bool NwrasPluginManager::Load(std::size_t index){
     if(index>=plugins_.size())return false;auto& p=plugins_[index];if(p.loaded)return true;
+    if(p.status=="Duplicate extension ID"){lastError_="Duplicate extension IDs are not allowed.";return false;}
     if(p.language!="cpp"&&p.language!="rust"){lastError_="Only native C++/Rust plugins can be loaded.";return false;}
     std::error_code ec;const fs::path base=fs::weakly_canonical(p.folder,ec);
     fs::path candidate=base/fs::path(p.entry);
@@ -131,14 +149,14 @@ bool NwrasPluginManager::Load(std::size_t index){
     auto shutdown=reinterpret_cast<NwrasPluginShutdownV1>(FindSymbol(handle,"nwras_plugin_shutdown"));
     if(!init){lastError_="Required symbol nwras_plugin_init was not found.";CloseLibrary(handle);p.status=lastError_;return false;}
     NwrasPluginInfoV1 info{};info.abi_version=NWRAS_PLUGIN_ABI_VERSION;info.struct_size=sizeof(info);
-    initializingPluginId_=p.id;
-    const int32_t rc=init(&hostApi_,&info);
+    initializingPluginId_=p.id;int32_t rc=-1;
+    try{rc=init(&hostApi_,&info);}catch(...){lastError_="An exception escaped the extension initializer.";rc=-1;}
     initializingPluginId_.clear();
     if(rc!=0||info.abi_version!=NWRAS_PLUGIN_ABI_VERSION||info.struct_size<sizeof(NwrasPluginInfoV1)||!info.id||p.id!=info.id){
-        lastError_="Plugin initialization failed or ABI/manifest identity mismatch.";
+        if(lastError_.empty())lastError_="Plugin initialization failed or ABI/manifest identity mismatch.";
         panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==p.id;}),panels_.end());
         commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==p.id;}),commands_.end());
-        if(shutdown)shutdown();CloseLibrary(handle);p.status=lastError_;return false;
+        if(shutdown){try{shutdown();}catch(...){}}CloseLibrary(handle);p.status=lastError_;return false;
     }
     libraries_[index]={handle,shutdown};p.loaded=true;p.status="Loaded";lastError_.clear();return true;
 }
@@ -147,7 +165,8 @@ void NwrasPluginManager::Unload(std::size_t index){
     const std::string owner=index<plugins_.size()?plugins_[index].id:std::string();
     panels_.erase(std::remove_if(panels_.begin(),panels_.end(),[&](const auto&x){return x.owner==owner;}),panels_.end());
     commands_.erase(std::remove_if(commands_.begin(),commands_.end(),[&](const auto&x){return x.owner==owner;}),commands_.end());
-    if(libraries_[index].shutdown)libraries_[index].shutdown();CloseLibrary(libraries_[index].handle);libraries_[index]={};
+    if(libraries_[index].shutdown){try{libraries_[index].shutdown();}catch(...){lastError_="Exception in extension shutdown callback.";}}
+    CloseLibrary(libraries_[index].handle);libraries_[index]={};
     if(index<plugins_.size()){plugins_[index].loaded=false;plugins_[index].status="Disabled";}
 }
 void NwrasPluginManager::DrawRegisteredUI(){
