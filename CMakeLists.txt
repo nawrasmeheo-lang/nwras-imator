@@ -34,13 +34,10 @@ add_library(imgui_lib
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
 )
-target_include_directories(imgui_lib PUBLIC
-    ${imgui_SOURCE_DIR}
-    ${imgui_SOURCE_DIR}/backends
-)
+target_include_directories(imgui_lib PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(imgui_lib PUBLIC glfw)
 
 find_package(OpenGL REQUIRED)
-
-add_executable(nwras-imator src/main.cpp)
-target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL)
+add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp)
+target_include_directories(nwras-imator PRIVATE plugins/native/include src)
+target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
