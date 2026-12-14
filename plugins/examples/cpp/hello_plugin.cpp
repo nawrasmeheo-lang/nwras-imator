@@ -1,4 +1,5 @@
 #include "../../native/include/nwras_plugin.h"
+#include "imgui.h"
 static const NwrasHostApiV1* g_host = nullptr;
 static int g_clicks = 0;
 
