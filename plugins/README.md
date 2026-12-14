@@ -72,3 +72,33 @@ does not install, update, sign, sandbox, or verify downloaded packages. Native c
 inside the application process with the user's permissions. Only load extensions from sources
 you trust. The manifest reader is intentionally a small metadata reader, not a complete JSON
 Schema validator.
+
+
+## Extension UI registration API
+
+ABI v1 exposes two host callbacks in `NwrasHostApiV1`:
+
+- `register_panel`: register a titled ImGui panel with a draw callback.
+- `register_command`: register a command button with an execute callback.
+
+The host records registrations under the ID of the extension currently initializing.
+When an extension is disabled, its panels and commands are removed before its library
+is unloaded. Callback function pointers and user data must remain valid until shutdown.
+Native extension UI callbacks execute on the application's UI thread and must return
+promptly; do not block or call ImGui from worker threads.
+
+The C++ example demonstrates both registrations. Build it with:
+
+```sh
+cmake -S . -B build
+cmake --build build --target nwras-example-hello
+```
+
+Then open **Window → Extension Manager**, scan, and enable **C++ Hello Extension**.
+The example binary is emitted next to its manifest. On Windows it is a DLL; on Linux
+it is a shared object; on macOS it is a dylib.
+
+The extension UI callback ABI currently exposes ImGui drawing directly, so native UI
+extensions must be built against the ImGui version used by this application. This is
+an initial native API, not a stable cross-version UI toolkit. Python UI registration
+is not implemented yet.
