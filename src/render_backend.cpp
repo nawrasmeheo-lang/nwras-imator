@@ -10,6 +10,12 @@ NwrasRenderBackendRegistry::NwrasRenderBackendRegistry() {
         true
     });
     backends_.push_back({
+        "horde3d", "Horde3D (OpenGL 2 compatibility candidate)", "Viewport",
+        "Evaluation candidate (not integrated)",
+        "First renderer candidate for the Intel HD 4000 target. The GL2 backend, context sharing, and NWras scene bridge must pass validation before this backend becomes available.",
+        false
+    });
+    backends_.push_back({
         "filament", "Google Filament", "Viewport",
         "Not integrated",
         "Planned real-time PBR backend. Requires a dedicated native-window render surface and scene bridge.",
