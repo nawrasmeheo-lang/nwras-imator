@@ -1,4 +1,5 @@
 #include "plugin_manager.h"
+#include "imgui.h"
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
