@@ -15,11 +15,20 @@ edition = "2021"
 crate-type = ["cdylib"]
 ```
 
-The Rust implementation should define ABI-compatible `#[repr(C)]` structs
-matching `plugins/native/include/nwras_plugin.h`, use `extern "C"`, and
-export `#[no_mangle]` (or `#[unsafe(no_mangle)]` on toolchains requiring it).
-Never unwind a Rust panic across the C ABI; catch it at the entry point and
-return a non-zero error code.
+Define ABI-compatible `#[repr(C)]` structs matching
+`plugins/native/include/nwras_plugin.h`, use `extern "C"`, and export
+`#[no_mangle]` (or `#[unsafe(no_mangle)]` on toolchains requiring it).
+Function pointers and integer widths must exactly match the C header.
 
-The Rust loader and API are not wired into the application yet; this folder is
-an authoring guide, not an installable extension.
+The UI table currently contains `text`, `button`, and `separator`, followed
+by optional `checkbox`, `input_int`, `slider_float`, and `same_line`
+function pointers. Check `struct_size` before reading optional tail fields.
+The host owns the table and it is valid only while the callback is running.
+
+Never unwind a Rust panic across the C ABI. Use `catch_unwind` inside exported
+functions and callbacks, returning an error code from initialization. Do not
+retain borrowed strings or call UI functions from worker threads.
+
+The native C ABI loader supports shared libraries built with Rust, but this
+repository does not yet include a compiled Rust sample or Cargo build target.
+This guide is an authoring reference, not a prebuilt installable extension.
