@@ -2,6 +2,7 @@
 
 #include "imgui.h"
 #include "scene_model.h"
+#include <vector>
 
 // Lightweight CPU-projected solid preview for legacy GPUs.
 // This is a viewport fallback/demo primitive, not a replacement for a full
@@ -18,3 +19,7 @@ void DrawNwrasLowEndCubePreview(
 void DrawNwrasSceneMeshPreview(ImDrawList* draw, const NwrasScene& scene,
     const ImVec2& center, float scale, float yawRadians, float pitchRadians,
     NwrasEntityId selectedEntity);
+
+// Render scene meshes into a transparent CPU color buffer using per-pixel depth testing.
+bool RenderNwrasSceneMeshPreview(const NwrasScene& scene, float yawRadians, float pitchRadians,
+    NwrasEntityId selectedEntity, int width, int height, std::vector<ImU32>& pixels);
