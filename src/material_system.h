@@ -25,6 +25,7 @@ struct NwrasMaterial {
 };
 bool NwrasValidateTexture(const NwrasTexture2D& texture,std::string* error=nullptr);
 bool NwrasValidateMaterial(const NwrasMaterial& material,std::string* error=nullptr);
+bool NwrasLoadTexturePpm(const std::string& path,NwrasTexture2D& texture,std::string* error=nullptr);
 NwrasColor4 NwrasSampleTexture(const NwrasTexture2D& texture,float u,float v);
 NwrasTexture2D NwrasCreateCheckerTexture(std::uint32_t width=64,std::uint32_t height=64,
     std::uint32_t cells=8,NwrasColor4 a={0.82f,0.82f,0.82f,1.0f},
