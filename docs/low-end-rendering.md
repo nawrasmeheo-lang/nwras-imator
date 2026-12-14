@@ -29,6 +29,8 @@ The viewport now consumes the actual mesh components in `NwrasScene`:
 - Supports CPU ray/triangle object picking from a left click in the viewport, using the same orbit camera and perspective projection as the rasterizer.
 - Provides axis handles for Move, Rotate, and Scale. Select an object, press G/R/S, then drag an X/Y/Z handle; Escape returns to Select.
 - Keeps the CPU color and depth buffers between frames and resizes/fills them only when needed; triangle clipping uses fixed-size stack storage instead of per-triangle vectors.
+- Supports material base colors and perspective-correct UV sampling of RGBA8 textures in the CPU rasterizer; P3/P6 PPM textures can be imported from the Properties panel.
+- Supports a bounded transform undo/redo history for viewport Move/Rotate/Scale operations.
 
 The raster target is capped at 480 pixels on its long side (with a minimum short side
 of 180 pixels). This is a deliberately conservative first pass for older integrated
@@ -38,9 +40,8 @@ graphics and CPUs; it is not a measured performance guarantee for the target lap
 
 This is a **software solid-preview rasterizer**, not yet a complete production 3D
 renderer. It currently has flat per-triangle shading and a simple fixed camera/light.
-It does not yet implement perspective-correct attribute interpolation, material or
-texture sampling, shadows, physically based lighting, camera-component navigation,
-animation evaluation. Transform history currently covers viewport Move/Rotate/Scale edits only (up to 128 commands); it is not yet a general application-wide undo system. The viewport texture is still uploaded each frame; texture upload bandwidth and rasterizer profiling remain optimization opportunities.
+It does not yet implement normal mapping, mipmaps, anisotropic filtering, alpha blending,
+shadows, physically based lighting, camera-component navigation, or animation evaluation. Transform history currently covers viewport Move/Rotate/Scale edits only (up to 128 commands); it is not yet a general application-wide undo system. The viewport texture is still uploaded each frame; texture upload bandwidth and rasterizer profiling remain optimization opportunities.
 
 Filament and Cycles remain unintegrated. Render Image and Render Animation are not
 implemented by this viewport milestone.
@@ -51,7 +52,7 @@ implemented by this viewport milestone.
    projection edge cases.
 2. Add rasterizer unit tests for depth occlusion, near-plane clipping, and projection edge cases.
 3. Reduce texture upload cost and profile rasterization on the HD Graphics 4000 target.
-4. Add material data and a conservative texture/shading path.
+4. Add normal maps, mipmaps, alpha handling, and a more complete low-cost lighting model.
 5. Benchmark on the HD Graphics 4000 target before making performance claims or
    raising the default quality budget.
 6. Integrate a full renderer only after its initialization and real scene-render
