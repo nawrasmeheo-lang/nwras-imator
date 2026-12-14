@@ -138,12 +138,13 @@ float Edge(float ax,float ay,float bx,float by,float px,float py) {
 }
 }
 bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float pitchRadians,
+    float targetX,float targetY,float targetZ,float cameraDistance,
     NwrasEntityId selectedEntity,int width,int height,std::vector<ImU32>& pixels) {
     if(width<1||height<1||width>1024||height>1024)return false;
     pixels.assign(static_cast<std::size_t>(width)*height,IM_COL32(0,0,0,0));
     std::vector<float> depthBuffer(static_cast<std::size_t>(width)*height,
         std::numeric_limits<float>::infinity());
-    constexpr float cameraDistance=8.0f;
+    cameraDistance=std::max(0.5f,std::min(250.0f,cameraDistance));
     constexpr float nearDepth=0.15f;
     const Point3 light={-0.35f,0.78f,0.52f};
     const float focal=3.4f*static_cast<float>(std::min(width,height))*0.62f;
@@ -189,7 +190,8 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             std::vector<ClipVertex> polygon(3);
             const std::uint32_t indices[3]={ia,ib,ic};
             for(int k=0;k<3;++k)
-                polygon[k].position=Rotate(TransformScenePoint(world,mesh->vertices[indices[k]].position),yawRadians,pitchRadians);
+                const Point3 worldPoint=TransformScenePoint(world,mesh->vertices[indices[k]].position);
+                polygon[k].position=Rotate({worldPoint.x-targetX,worldPoint.y-targetY,worldPoint.z-targetZ},yawRadians,pitchRadians);
             // Clip triangles against the near plane before perspective division.
             std::vector<ClipVertex> clipped;
             for(std::size_t k=0;k<polygon.size();++k) {
