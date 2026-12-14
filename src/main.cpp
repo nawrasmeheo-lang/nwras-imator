@@ -630,15 +630,17 @@ void DrawViewport() {
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
-    if (gShowGizmo) {
-        const ImVec2 gizmo(origin.x+avail.x-48.0f, origin.y+48.0f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x+22,gizmo.y), IM_COL32(205,83,76,255), 2.5f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x,gizmo.y-22), IM_COL32(91,177,116,255), 2.5f);
-        draw->AddLine(gizmo, ImVec2(gizmo.x-13,gizmo.y+13), IM_COL32(91,139,205,255), 2.5f);
-        draw->AddCircleFilled(gizmo, 3.0f, IM_COL32(220,220,225,255));
-        draw->AddText(ImVec2(gizmo.x+25,gizmo.y-6), IM_COL32(205,110,105,255), "X");
-        draw->AddText(ImVec2(gizmo.x-4,gizmo.y-34), IM_COL32(115,190,135,255), "Y");
-        draw->AddText(ImVec2(gizmo.x-24,gizmo.y+12), IM_COL32(125,160,220,255), "Z");
+    if (gShowGizmo && haveObjectScreen && gTransformMode>0) {
+        const ImU32 axisColors[3]={IM_COL32(225,83,76,255),IM_COL32(92,190,120,255),IM_COL32(95,145,225,255)};
+        for(int axis=0;axis<3;++axis) {
+            const ImVec2 end=projectGizmoAxis(axis);
+            const ImU32 color=activeAxis==axis?IM_COL32(255,220,105,255):axisColors[axis];
+            draw->AddLine(objectScreen,end,color,activeAxis==axis?4.0f:3.0f);
+            draw->AddCircleFilled(end,4.0f,color);
+            const char* label=axis==0?"X":axis==1?"Y":"Z";
+            draw->AddText(ImVec2(end.x+4,end.y-9),color,label);
+        }
+        draw->AddCircleFilled(objectScreen,4.0f,IM_COL32(240,240,245,255));
     }
     if (gShowOverlays) {
         draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "CPU VIEWPORT  |  MMB Orbit  |  Shift+MMB Pan  |  Wheel Zoom  |  Home Reset");
