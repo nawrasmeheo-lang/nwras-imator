@@ -603,23 +603,55 @@ void DrawViewport() {
         if(activeAxis>=0){dragStart=mouse;dragEntity=gSelectedEntity;dragTransform=selectedNode->local;}
     }
     if(activeAxis>=0 && ImGui::IsMouseDown(ImGuiMouseButton_Left) && dragEntity==gSelectedEntity) {
-        const float delta=activeAxis==1?dragStart.y-mouse.y:mouse.x-dragStart.x;
-        const float worldPerPixel=gViewportCameraDistance/std::max(1.0f,static_cast<float>(std::min(rasterWidth,rasterHeight))*2.1f);
+        const ImVec2 axisEnd=projectGizmoAxis(activeAxis);
+        const float axisX=axisEnd.x-objectScreen.x,axisY=axisEnd.y-objectScreen.y;
+        const float axisLength2=axisX*axisX+axisY*axisY;
+        const float axisLength=std::sqrt(std::max(1.0f,axisLength2));
+        const float mouseX=mouse.x-dragStart.x,mouseY=mouse.y-dragStart.y;
+        const float axisPixels=(mouseX*axisX+mouseY*axisY)/axisLength;
+        const float worldAmount=axisPixels*1.15f/axisLength;
         NwrasCoreTransform updated=dragTransform;
-        if(gTransformMode==1){
-            const float amount=delta*worldPerPixel;
-            if(activeAxis==0)updated.position.x+=amount;else if(activeAxis==1)updated.position.y+=amount;else updated.position.z+=amount;
-        } else if(gTransformMode==3){
-            const float factor=std::max(0.001f,1.0f+delta*0.01f);
+        const auto* node=gScene.Graph().Find(dragEntity);
+        const NwrasMat4 parent=node&&node->parent!=NWrasInvalidEntity?
+            gScene.Graph().WorldMatrix(node->parent):NwrasMat4::Identity();
+        auto worldVectorToParent=[&](float x,float y,float z,NwrasCoreVec3& out) {
+            const float a=parent.value[0],b=parent.value[4],c=parent.value[8];
+            const float d=parent.value[1],e=parent.value[5],f=parent.value[9];
+            const float g=parent.value[2],h=parent.value[6],i=parent.value[10];
+            const float det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+            if(std::fabs(det)<1.0e-8f)return false;
+            const float inv=1.0f/det;
+            out.x=((e*i-f*h)*x+(c*h-b*i)*y+(b*f-c*e)*z)*inv;
+            out.y=((f*g-d*i)*x+(a*i-c*g)*y+(c*d-a*f)*z)*inv;
+            out.z=((d*h-e*g)*x+(b*g-a*h)*y+(a*e-b*d)*z)*inv;
+            return true;
+        };
+        const float axisXWorld=activeAxis==0?1.0f:0.0f;
+        const float axisYWorld=activeAxis==1?1.0f:0.0f;
+        const float axisZWorld=activeAxis==2?1.0f:0.0f;
+        if(gTransformMode==1) {
+            NwrasCoreVec3 localDelta{};
+            if(worldVectorToParent(axisXWorld*worldAmount,axisYWorld*worldAmount,axisZWorld*worldAmount,localDelta)) {
+                updated.position.x+=localDelta.x;updated.position.y+=localDelta.y;updated.position.z+=localDelta.z;
+            }
+        } else if(gTransformMode==3) {
+            const float factor=std::max(0.001f,1.0f+axisPixels*0.01f);
             if(activeAxis==0)updated.scale.x=std::max(0.001f,dragTransform.scale.x*factor);
             else if(activeAxis==1)updated.scale.y=std::max(0.001f,dragTransform.scale.y*factor);
             else updated.scale.z=std::max(0.001f,dragTransform.scale.z*factor);
-        } else if(gTransformMode==2){
-            const float angle=delta*0.01f,half=angle*0.5f,sn=std::sin(half),cs=std::cos(half);
-            NwrasQuaternion q{activeAxis==0?sn:0.0f,activeAxis==1?sn:0.0f,activeAxis==2?sn:0.0f,cs};
-            const auto& a=dragTransform.rotation;
-            updated.rotation={q.w*a.x+q.x*a.w+q.y*a.z-q.z*a.y,q.w*a.y-q.x*a.z+q.y*a.w+q.z*a.x,
-                              q.w*a.z+q.x*a.y-q.y*a.x+q.z*a.w,q.w*a.w-q.x*a.x-q.y*a.y-q.z*a.z};
+        } else if(gTransformMode==2) {
+            NwrasCoreVec3 localAxis{};
+            if(worldVectorToParent(axisXWorld,axisYWorld,axisZWorld,localAxis)) {
+                const float length=std::sqrt(localAxis.x*localAxis.x+localAxis.y*localAxis.y+localAxis.z*localAxis.z);
+                if(length>1.0e-7f) {
+                    localAxis.x/=length;localAxis.y/=length;localAxis.z/=length;
+                    const float angle=axisPixels*0.01f,half=angle*0.5f,sn=std::sin(half),cs=std::cos(half);
+                    const NwrasQuaternion q{localAxis.x*sn,localAxis.y*sn,localAxis.z*sn,cs};
+                    const auto& a=dragTransform.rotation;
+                    updated.rotation={q.w*a.x+q.x*a.w+q.y*a.z-q.z*a.y,q.w*a.y-q.x*a.z+q.y*a.w+q.z*a.x,
+                                      q.w*a.z+q.x*a.y-q.y*a.x+q.z*a.w,q.w*a.w-q.x*a.x-q.y*a.y-q.z*a.z};
+                }
+            }
         }
         gScene.SetEntityTransform(dragEntity,updated);
     }
