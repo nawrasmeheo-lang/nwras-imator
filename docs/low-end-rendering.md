@@ -9,29 +9,49 @@ Intel HD Graphics 4000, and 4 GB RAM.
 
 - Keep the application context on the existing GLFW/OpenGL path.
 - Do not require Vulkan or a modern discrete GPU to launch the editor.
-- Keep the Dear ImGui interface renderer independent from optional scene-renderer SDKs.
-- Prefer small batches, modest viewport resolution, low-cost shading, and optional overlays.
-- Treat Filament and Cycles as optional integrations; neither is required by the low-end path.
+- Keep optional scene-renderer SDKs out of the low-end path.
+- Prefer a bounded software framebuffer, low-cost flat shading, and optional overlays.
+- Treat Filament and Cycles as optional integrations; neither is required by this path.
 
-## Current implementation milestone
+## Current viewport implementation
 
-`src/low_end_viewport.cpp` provides a CPU-projected sample cube drawn through
-Dear ImGui's existing draw list. It has a small orbit interaction using middle
-mouse drag and is intended to verify a legacy-GPU-friendly viewport presentation
-path without adding a graphics SDK or raising the OpenGL context requirement.
+The viewport now consumes the actual mesh components in `NwrasScene`:
 
-This is **not yet a general 3D scene renderer**: it does not consume
-`NwrasRenderScene`, render arbitrary meshes, perform depth-buffered rasterization,
-or provide materials, lights, picking, or transform tools. The existing scene
-snapshot and backend interfaces remain the foundation for those next steps.
+- Reads enabled scene nodes, mesh renderer visibility, mesh assets, and world transforms.
+- Applies the current yaw/pitch orbit transform and perspective projection.
+- Clips triangles against a near plane before perspective division.
+- Rasterizes triangles into a bounded CPU color buffer.
+- Uses a per-pixel depth buffer so nearer surfaces win independently of triangle submission order.
+- Uploads the small software-rendered image as an OpenGL texture and displays it in Dear ImGui.
+- Highlights the selected mesh with the current selection tint.
 
-## Next implementation steps
+The raster target is capped at 480 pixels on its long side (with a minimum short side
+of 180 pixels). This is a deliberately conservative first pass for older integrated
+graphics and CPUs; it is not a measured performance guarantee for the target laptop.
 
-1. Connect viewport camera state and mesh data to the shared scene snapshot.
-2. Add a small OpenGL 3.x raster backend with a conservative shader path and
-   explicit capability checks; retain a CPU/ImGui fallback for unsupported drivers.
-3. Add adaptive quality controls for viewport scale, overlays, shadows, and
-   texture budgets.
-4. Test on the HD Graphics 4000 machine before enabling higher-cost paths by default.
-5. Only advertise a backend as available after initialization and a real scene
-   render have both succeeded.
+## Known limitations
+
+This is a **software solid-preview rasterizer**, not yet a complete production 3D
+renderer. It currently has flat per-triangle shading and a simple fixed camera/light.
+It does not yet implement perspective-correct attribute interpolation, material or
+texture sampling, shadows, physically based lighting, camera-component navigation,
+object picking, transform gizmos, or animation evaluation. The viewport texture is
+uploaded each frame, and the framebuffer is allocated per render call; these are
+known optimization opportunities.
+
+Filament and Cycles remain unintegrated. Render Image and Render Animation are not
+implemented by this viewport milestone.
+
+## Next engineering steps
+
+1. Add independent rasterizer tests for depth occlusion, near-plane clipping, and
+   projection edge cases.
+2. Move viewport camera position/orbit/pan/zoom into explicit camera state and add
+   object picking.
+3. Reuse framebuffer/depth storage and update the GL texture without reallocating it
+   every frame.
+4. Add material data and a conservative texture/shading path.
+5. Benchmark on the HD Graphics 4000 target before making performance claims or
+   raising the default quality budget.
+6. Integrate a full renderer only after its initialization and real scene-render
+   path are validated on the target hardware.
