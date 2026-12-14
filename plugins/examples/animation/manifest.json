@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "org.nwras.animation",
+  "name": "NWras Animation",
+  "version": "0.1.0",
+  "author": "NWras-Imator",
+  "license": "MIT",
+  "description": "Basic transform key capture and interpolation through the native scene and timeline APIs.",
+  "api_version": "1",
+  "language": "cpp",
+  "entry": "nwras_animation",
+  "permissions": ["scene.read", "scene.transform.write", "timeline.read", "timeline.frame.write"],
+  "platforms": ["windows-x64", "linux-x64", "macos-arm64", "macos-x64"]
+}
