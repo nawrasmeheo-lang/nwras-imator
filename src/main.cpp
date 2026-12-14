@@ -507,7 +507,7 @@ void DrawViewport() {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
-        draw->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(gViewportTexture)),
+        draw->AddImage((ImTextureID)(intptr_t)gViewportTexture,
             origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
             ImVec2(0,1), ImVec2(1,0));
         glBindTexture(GL_TEXTURE_2D, 0);
