@@ -27,6 +27,8 @@ The viewport now consumes the actual mesh components in `NwrasScene`:
 - Uploads the small software-rendered image as an OpenGL texture and displays it in Dear ImGui.
 - Highlights the selected mesh with the current selection tint.
 - Supports CPU ray/triangle object picking from a left click in the viewport, using the same orbit camera and perspective projection as the rasterizer.
+- Provides axis handles for Move, Rotate, and Scale. Select an object, press G/R/S, then drag an X/Y/Z handle; Escape returns to Select.
+- Keeps the CPU color and depth buffers between frames and resizes/fills them only when needed; triangle clipping uses fixed-size stack storage instead of per-triangle vectors.
 
 The raster target is capped at 480 pixels on its long side (with a minimum short side
 of 180 pixels). This is a deliberately conservative first pass for older integrated
@@ -38,9 +40,7 @@ This is a **software solid-preview rasterizer**, not yet a complete production 3
 renderer. It currently has flat per-triangle shading and a simple fixed camera/light.
 It does not yet implement perspective-correct attribute interpolation, material or
 texture sampling, shadows, physically based lighting, camera-component navigation,
-transform gizmos, or animation evaluation. The viewport texture is
-uploaded each frame, and the framebuffer is allocated per render call; these are
-known optimization opportunities.
+animation evaluation. The viewport texture is still uploaded each frame; texture upload bandwidth and rasterizer profiling remain optimization opportunities.
 
 Filament and Cycles remain unintegrated. Render Image and Render Animation are not
 implemented by this viewport milestone.
@@ -49,9 +49,8 @@ implemented by this viewport milestone.
 
 1. Add independent rasterizer tests for depth occlusion, near-plane clipping, and
    projection edge cases.
-2. Add Move/Rotate/Scale transform gizmos with axis constraints and drag interaction.
-3. Reuse framebuffer/depth storage and update the GL texture without reallocating it
-   every frame.
+2. Add undo/redo for transform operations and improve axis drag math for arbitrary parent transforms.
+3. Reduce texture upload cost and profile rasterization on the HD Graphics 4000 target.
 4. Add material data and a conservative texture/shading path.
 5. Benchmark on the HD Graphics 4000 target before making performance claims or
    raising the default quality budget.
