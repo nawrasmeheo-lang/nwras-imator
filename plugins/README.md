@@ -10,7 +10,7 @@ This directory defines the first version of the extension authoring contract for
 
 ## Important status
 
-This is an SDK/API starter, not a claim that the current application can already discover, load, sandbox, or install extensions. The current application is still an ImGui UI prototype. Runtime loading, UI registration, the in-app extension browser, signing, and permission enforcement must be implemented in the application before third-party extensions can run.
+The project now has an initial local native extension runtime: it scans manifests, loads C++/Rust shared libraries through ABI v1, and supports host-registered panels and commands. It remains an early implementation, not a secure sandbox or a full extension marketplace. Python execution, package installation and updates, publisher signing, and permission enforcement are not implemented.
 
 ## Compatibility design
 
@@ -45,11 +45,11 @@ See `manifest.schema.json` for the initial manifest contract and `examples/` for
 
 ## Suggested implementation sequence
 
-1. Freeze and test the C ABI in `native/include/nwras_plugin.h`.
-2. Implement a native plugin loader and lifecycle manager in the application.
-3. Embed or launch a managed Python runtime and implement the documented `nwras` module.
-4. Add a registry for menus, commands, panels, and workspace contributions.
-5. Add a signed package format and extension browser after local loading works.
+1. Add automated ABI and loader tests across Windows, Linux, and macOS.
+2. Expand the host UI API with richer controls, menus, and workspace contributions.
+3. Embed a managed Python runtime and implement the documented `nwras` module.
+4. Add package installation, updates, signature verification, and permission prompts.
+5. Build the extension browser/store after package verification is in place.
 
 
 ## Native extension manager (first implementation)
