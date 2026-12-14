@@ -40,7 +40,7 @@ This is a **software solid-preview rasterizer**, not yet a complete production 3
 renderer. It currently has flat per-triangle shading and a simple fixed camera/light.
 It does not yet implement perspective-correct attribute interpolation, material or
 texture sampling, shadows, physically based lighting, camera-component navigation,
-animation evaluation. The viewport texture is still uploaded each frame; texture upload bandwidth and rasterizer profiling remain optimization opportunities.
+animation evaluation. Transform history currently covers viewport Move/Rotate/Scale edits only (up to 128 commands); it is not yet a general application-wide undo system. The viewport texture is still uploaded each frame; texture upload bandwidth and rasterizer profiling remain optimization opportunities.
 
 Filament and Cycles remain unintegrated. Render Image and Render Animation are not
 implemented by this viewport milestone.
@@ -49,7 +49,7 @@ implemented by this viewport milestone.
 
 1. Add independent rasterizer tests for depth occlusion, near-plane clipping, and
    projection edge cases.
-2. Add undo/redo for transform operations and improve axis drag math for arbitrary parent transforms.
+2. Add rasterizer unit tests for depth occlusion, near-plane clipping, and projection edge cases.
 3. Reduce texture upload cost and profile rasterization on the HD Graphics 4000 target.
 4. Add material data and a conservative texture/shading path.
 5. Benchmark on the HD Graphics 4000 target before making performance claims or
