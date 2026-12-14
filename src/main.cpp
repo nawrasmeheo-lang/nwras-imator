@@ -489,9 +489,9 @@ void DrawViewport() {
             gLowEndPreviewPitch + ImGui::GetIO().MouseDelta.y * 0.009f));
     }
     const float previewSize = std::max(28.0f, std::min(avail.x, avail.y) * 0.155f);
-    DrawNwrasLowEndCubePreview(draw,
+    DrawNwrasSceneMeshPreview(draw, gScene,
         ImVec2(origin.x + avail.x * 0.50f, origin.y + avail.y * 0.49f),
-        previewSize, gLowEndPreviewYaw, gLowEndPreviewPitch);
+        previewSize, gLowEndPreviewYaw, gLowEndPreviewPitch, gSelectedEntity);
 
     if (gShowGizmo) {
         const ImVec2 gizmo(origin.x+avail.x-48.0f, origin.y+48.0f);
@@ -504,10 +504,10 @@ void DrawViewport() {
         draw->AddText(ImVec2(gizmo.x-24,gizmo.y+12), IM_COL32(125,160,220,255), "Z");
     }
     if (gShowOverlays) {
-        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "LOW-END 3D PREVIEW  /  SAMPLE GEOMETRY");
+        draw->AddText(ImVec2(origin.x+12,origin.y+10), IM_COL32(160,166,177,255), "LOW-END CPU VIEWPORT  /  SCENE MESHES");
         draw->AddText(ImVec2(origin.x+12,origin.y+29), IM_COL32(202,207,216,255), gObjects[gSelectedObject]);
         if (gShowStatistics)
-            draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Objects: 3  |  Vertices: --  |  Faces: --");
+            draw->AddText(ImVec2(origin.x+12,origin.y+48), IM_COL32(190,194,202,255), "Scene mesh preview  |  CPU projected triangles");
     }
     ImGui::Dummy(avail);
     if (gShowViewportSidebar) {
