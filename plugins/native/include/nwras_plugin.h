@@ -12,8 +12,14 @@ extern "C" {
 #define NWRAS_PLUGIN_ABI_VERSION 1u
 #define NWRAS_PLUGIN_ENTRY_SYMBOL "nwras_plugin_init"
 
-typedef void (*NwrasUiCallbackV1)(void* user_data);
-
+typedef struct NwrasUiApiV1 {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    void (*text)(const char* text);
+    int32_t (*button)(const char* label);
+    void (*separator)(void);
+} NwrasUiApiV1;
+typedef void (*NwrasUiCallbackV1)(const NwrasUiApiV1* ui, void* user_data);
 typedef struct NwrasPanelV1 {
     uint32_t struct_size;
     const char* id;
@@ -21,26 +27,22 @@ typedef struct NwrasPanelV1 {
     NwrasUiCallbackV1 draw;
     void* user_data;
 } NwrasPanelV1;
-
 typedef struct NwrasCommandV1 {
     uint32_t struct_size;
     const char* id;
     const char* label;
-    NwrasUiCallbackV1 execute;
+    void (*execute)(void* user_data);
     void* user_data;
 } NwrasCommandV1;
-
 typedef struct NwrasHostApiV1 {
     uint32_t abi_version;
     uint32_t struct_size;
     void* host_context;
     void (*log_info)(void* host_context, const char* message);
     void (*log_error)(void* host_context, const char* message);
-    /* Registration is valid only while the owning extension is loaded. */
     int32_t (*register_panel)(void* host_context, const NwrasPanelV1* panel);
     int32_t (*register_command)(void* host_context, const NwrasCommandV1* command);
 } NwrasHostApiV1;
-
 typedef struct NwrasPluginInfoV1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -49,7 +51,6 @@ typedef struct NwrasPluginInfoV1 {
     const char* version;
     const char* author;
 } NwrasPluginInfoV1;
-
 typedef int32_t (*NwrasPluginInitV1)(const NwrasHostApiV1*, NwrasPluginInfoV1*);
 typedef void (*NwrasPluginShutdownV1)(void);
 NWRAS_PLUGIN_EXPORT int32_t nwras_plugin_init(const NwrasHostApiV1*, NwrasPluginInfoV1*);
