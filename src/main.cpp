@@ -56,6 +56,8 @@ float gViewportCameraDistance = 8.0f;
 int gViewportShading = 0;
 int gTransformMode = 0; // 0 select, 1 move, 2 rotate, 3 scale
 char gOutlinerFilter[96] = "";
+char gTextureImportPath[256] = "texture.ppm";
+char gMaterialStatus[192] = "";
 bool gShowPreferences = false;
 bool gShowAbout = false;
 bool gShowNewProject = false;
@@ -854,6 +856,19 @@ void DrawProperties() {
                     bool useChecker=material->baseColorTexture==gCheckerTexture && gCheckerTexture!=NWrasInvalidTexture;
                     if(ImGui::Checkbox("Checker Texture",&useChecker))
                         material->baseColorTexture=useChecker?gCheckerTexture:NWrasInvalidTexture;
+                    ImGui::SetNextItemWidth(-1);
+                    ImGui::InputTextWithHint("##TexturePath","Texture file path (P3/P6 PPM)",gTextureImportPath,sizeof(gTextureImportPath));
+                    if(ImGui::Button("Load PPM Texture",ImVec2(-1,0))) {
+                        NwrasTexture2D imported;std::string error;
+                        if(NwrasLoadTexturePpm(gTextureImportPath,imported,&error)) {
+                            const auto textureId=gScene.CreateTexture(imported);
+                            if(textureId!=NWrasInvalidTexture) {
+                                material->baseColorTexture=textureId;
+                                std::snprintf(gMaterialStatus,sizeof(gMaterialStatus),"Loaded %ux%u texture",imported.width,imported.height);
+                            } else std::snprintf(gMaterialStatus,sizeof(gMaterialStatus),"Texture asset limit reached");
+                        } else std::snprintf(gMaterialStatus,sizeof(gMaterialStatus),"%s",error.c_str());
+                    }
+                    if(gMaterialStatus[0])ImGui::TextWrapped("%s",gMaterialStatus);
                 } else if(ImGui::Button("Create Default Material")) {
                     if(gDefaultMaterial!=NWrasInvalidMaterial)gScene.SetMaterial(node->id,gDefaultMaterial);
                 }
