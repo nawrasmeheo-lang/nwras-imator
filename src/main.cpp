@@ -281,6 +281,7 @@ void DrawTopBar() {
         if (ImGui::MenuItem("About nwras imator")) gShowAbout = true;
         ImGui::EndMenu();
     }
+    gPluginManager.DrawMenus();
     ImGui::EndMainMenuBar();
 }
 void DrawToolbar() {
