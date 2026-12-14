@@ -38,7 +38,7 @@ target_include_directories(imgui_lib PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_D
 target_link_libraries(imgui_lib PUBLIC glfw)
 
 find_package(OpenGL REQUIRED)
-add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp)
+add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp)
 target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
 
