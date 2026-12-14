@@ -28,6 +28,7 @@ public:
  NwrasTextureId CreateTexture(const NwrasTexture2D& texture);
  NwrasMaterialId CreateMaterial(const NwrasMaterial& material);
  bool SetMaterial(NwrasEntityId entity,NwrasMaterialId material);
+ NwrasMaterial* Material(NwrasMaterialId material);
  const NwrasMaterial* Material(NwrasMaterialId material) const;
  const NwrasTexture2D* Texture(NwrasTextureId texture) const;
  bool AddCamera(const NwrasCameraComponent& camera);
