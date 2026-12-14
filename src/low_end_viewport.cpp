@@ -189,9 +189,10 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
             if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
             std::vector<ClipVertex> polygon(3);
             const std::uint32_t indices[3]={ia,ib,ic};
-            for(int k=0;k<3;++k)
+            for(int k=0;k<3;++k) {
                 const Point3 worldPoint=TransformScenePoint(world,mesh->vertices[indices[k]].position);
                 polygon[k].position=Rotate({worldPoint.x-targetX,worldPoint.y-targetY,worldPoint.z-targetZ},yawRadians,pitchRadians);
+            }
             // Clip triangles against the near plane before perspective division.
             std::vector<ClipVertex> clipped;
             for(std::size_t k=0;k<polygon.size();++k) {
