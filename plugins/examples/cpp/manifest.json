@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "org.nwras.examples.cpp-hello",
   "name": "C++ Hello Extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Nwras-Imator",
   "license": "MIT",
   "description": "Example native extension for testing the extension manager.",
   "api_version": "1",
   "language": "cpp",
-  "entry": "hello_plugin.dll",
+  "entry": "hello_plugin",
   "permissions": [],
   "platforms": ["windows-x64"]
 }
