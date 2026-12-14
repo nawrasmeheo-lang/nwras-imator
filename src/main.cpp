@@ -527,6 +527,16 @@ void DrawViewport() {
     const float aspect = avail.x / std::max(1.0f, avail.y);
     const int rasterWidth = aspect >= 1.0f ? 480 : std::max(180, static_cast<int>(360.0f * aspect));
     const int rasterHeight = aspect >= 1.0f ? std::max(180, static_cast<int>(480.0f / aspect)) : 360;
+    if (mouseInCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+        NwrasEntityId picked = NWrasInvalidEntity;
+        const float pixelX = (mouse.x - origin.x) * static_cast<float>(rasterWidth) / avail.x;
+        const float pixelY = (mouse.y - origin.y) * static_cast<float>(rasterHeight) / avail.y;
+        if (PickNwrasSceneMesh(gScene, gLowEndPreviewYaw, gLowEndPreviewPitch,
+                gViewportTarget[0], gViewportTarget[1], gViewportTarget[2], gViewportCameraDistance,
+                rasterWidth, rasterHeight, pixelX, pixelY, picked)) {
+            gSelectedEntity = picked;
+        }
+    }
     std::vector<ImU32> rasterPixels;
     if (RenderNwrasSceneMeshPreview(gScene, gLowEndPreviewYaw, gLowEndPreviewPitch,
             gViewportTarget[0], gViewportTarget[1], gViewportTarget[2], gViewportCameraDistance,
