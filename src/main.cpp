@@ -1049,7 +1049,7 @@ void DrawPluginManager() {
             if (p.loaded) {
                 if (ImGui::Button("Disable")) gPluginManager.Unload(i);
             } else {
-                ImGui::BeginDisabled(p.status == "Invalid manifest" || p.status == "Unsupported language" || p.status == "Python runtime not integrated");
+                ImGui::BeginDisabled(p.status == "Invalid manifest" || p.status == "Unsupported language" || p.status == "Python runtime not integrated" || p.status == "Duplicate extension ID");
                 if (ImGui::Button("Enable")) gPluginManager.Load(i);
                 ImGui::EndDisabled();
             }
