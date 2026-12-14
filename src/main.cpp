@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cmath>
 #include <string>
+#include "plugin_manager.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -63,6 +64,8 @@ char gFileFilter[96] = "";
 int gSelectedRecentProject = 0;
 bool gShowNotifications = false;
 bool gShowEditorReference = false;
+bool gShowPluginManager = false;
+NwrasPluginManager gPluginManager;
 const char* gTools[] = { "Select", "Move", "Rotate", "Scale" };
 const char* gObjects[] = { "Camera", "Cube", "Light" };
 const char* gWorkspaces[] = { "Layout", "Modeling", "Sculpting", "UV Editing", "Shading", "Animation", "Rigging", "Rendering", "Compositing" };
@@ -1019,6 +1022,47 @@ void DrawInterfaceFinishing() {
         ImGui::End();
     }
 }
+
+void DrawPluginManager() {
+    if (!gShowPluginManager) return;
+    ImGui::SetNextWindowSize(ImVec2(650, 430), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Extension Manager", &gShowPluginManager)) {
+        ImGui::TextDisabled("LOCAL EXTENSIONS  |  NATIVE ABI V1");
+        ImGui::SameLine();
+        if (ImGui::Button("Rescan")) gPluginManager.Scan();
+        ImGui::Separator();
+        ImGui::TextWrapped("Place each extension in plugins/<folder>/ with a manifest.json. Native C++ and Rust shared libraries can be loaded; Python entries are detected but require a Python runtime that is not included yet.");
+        ImGui::Spacing();
+        const auto& items = gPluginManager.Plugins();
+        if (items.empty()) ImGui::TextDisabled("No extensions found. Scan the plugins folder for extension manifests.");
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            const auto& p = items[i];
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::BeginGroup();
+            ImGui::Text("%s  (%s)", p.name.c_str(), p.version.c_str());
+            ImGui::TextDisabled("%s  |  %s  |  %s", p.id.c_str(), p.language.c_str(), p.author.c_str());
+            ImGui::TextDisabled("%s", p.status.c_str());
+            ImGui::EndGroup();
+            ImGui::SameLine();
+            if (p.loaded) {
+                if (ImGui::Button("Disable")) gPluginManager.Unload(i);
+            } else {
+                ImGui::BeginDisabled(p.status == "Invalid manifest" || p.status == "Unsupported language" || p.status == "Python runtime not integrated");
+                if (ImGui::Button("Enable")) gPluginManager.Load(i);
+                ImGui::EndDisabled();
+            }
+            ImGui::Separator();
+            ImGui::PopID();
+        }
+        if (!gPluginManager.LastError().empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.42f, 0.35f, 1.0f), "%s", gPluginManager.LastError().c_str());
+        }
+        ImGui::Spacing();
+        ImGui::TextDisabled("Warning: native extensions execute inside this process with full user permissions; loading them is not sandboxed.");
+    }
+    ImGui::End();
+}
+
 void DrawStatusBar() {
     if (!gShowStatusBar) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -1056,6 +1100,7 @@ int main() {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ApplyTheme();
+    gPluginManager.Scan();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
 
@@ -1090,6 +1135,7 @@ int main() {
         DrawHelpWindows();
         DrawRemainingPanels();
         DrawInterfaceFinishing();
+        DrawPluginManager();
         DrawStatusBar();
 
         ImGui::Render();
