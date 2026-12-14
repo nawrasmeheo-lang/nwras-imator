@@ -10,5 +10,5 @@
   "language": "cpp",
   "entry": "hello_plugin",
   "permissions": [],
-  "platforms": ["windows-x64"]
+  "platforms": ["windows-x64", "linux-x64", "macos-arm64", "macos-x64"]
 }
