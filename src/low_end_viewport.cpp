@@ -189,28 +189,35 @@ bool RenderNwrasSceneMeshPreview(const NwrasScene& scene,float yawRadians,float 
         for(std::size_t i=0;i+2<mesh->indices.size();i+=3) {
             const auto ia=mesh->indices[i],ib=mesh->indices[i+1],ic=mesh->indices[i+2];
             if(ia>=mesh->vertices.size()||ib>=mesh->vertices.size()||ic>=mesh->vertices.size())continue;
-            std::vector<ClipVertex> polygon(3);
+            ClipVertex polygon[3];
             const std::uint32_t indices[3]={ia,ib,ic};
             for(int k=0;k<3;++k) {
                 const Point3 worldPoint=TransformScenePoint(world,mesh->vertices[indices[k]].position);
                 polygon[k].position=Rotate({worldPoint.x-targetX,worldPoint.y-targetY,worldPoint.z-targetZ},yawRadians,pitchRadians);
             }
-            // Clip triangles against the near plane before perspective division.
-            std::vector<ClipVertex> clipped;
-            for(std::size_t k=0;k<polygon.size();++k) {
+            ClipVertex clipped[4];
+            int clippedCount=0;
+            for(int k=0;k<3;++k) {
                 const auto& current=polygon[k].position;
-                const auto& previous=polygon[(k+polygon.size()-1)%polygon.size()].position;
+                const auto& previous=polygon[(k+2)%3].position;
                 const float dc=cameraDistance-current.z,dp=cameraDistance-previous.z;
                 const bool currentInside=dc>=nearDepth,previousInside=dp>=nearDepth;
                 if(currentInside!=previousInside) {
                     const float t=(nearDepth-dp)/(dc-dp);
-                    clipped.push_back({{previous.x+(current.x-previous.x)*t,
-                                        previous.y+(current.y-previous.y)*t,
-                                        previous.z+(current.z-previous.z)*t}});
+                    clipped[clippedCount++]={ {previous.x+(current.x-previous.x)*t,
+                                               previous.y+(current.y-previous.y)*t,
+                                               previous.z+(current.z-previous.z)*t} };
                 }
-                if(currentInside)clipped.push_back({current});
+                if(currentInside)clipped[clippedCount++]={current};
             }
-            if(clipped.size()<3)continue;
+            if(clippedCount<3)continue;
+            const Point3 normal=Cross(Sub(polygon[1].position,polygon[0].position),
+                                      Sub(polygon[2].position,polygon[0].position));
+            const float nl=std::sqrt(std::max(0.0001f,Dot(normal,normal)));
+            const float shade=0.28f+std::max(0.0f,Dot(normal,light)/nl)*0.72f;
+            const ImU32 color=SceneShade(base,shade);
+            for(int k=1;k+1<clippedCount;++k)
+                rasterize(clipped[0],clipped[k],clipped[k+1],color);
             const Point3 normal=Cross(Sub(polygon[1].position,polygon[0].position),
                                       Sub(polygon[2].position,polygon[0].position));
             const float nl=std::sqrt(std::max(0.0001f,Dot(normal,normal)));
