@@ -1,6 +1,7 @@
 #include "plugin_manager.h"
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
