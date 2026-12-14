@@ -47,10 +47,8 @@ target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS}
 add_library(nwras-example-hello MODULE plugins/examples/cpp/hello_plugin.cpp)
 target_include_directories(nwras-example-hello PRIVATE
     plugins/native/include
-    ${imgui_SOURCE_DIR}
 )
 set_target_properties(nwras-example-hello PROPERTIES
-    PREFIX ""
     OUTPUT_NAME "hello_plugin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
