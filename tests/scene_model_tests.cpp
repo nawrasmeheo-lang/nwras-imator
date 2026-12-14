@@ -12,7 +12,7 @@ int main(){
  auto l=s.CreateEntity("Key Light");assert(s.AddLight({l,NwrasLightComponent::Type::Directional,{1,.9f,.8f},2,100}));assert(s.Light(l));assert(s.DestroyEntity(b)&&!s.Camera(b));}
  {NwrasScene s;auto cube=s.CreatePrimitiveEntity("Cube");assert(cube.success);
  auto texture=s.CreateTexture(NwrasCreateCheckerTexture(8,8,2));assert(texture!=NWrasInvalidTexture);
- NwrasMaterial material;material.name="Test Checker";material.baseColorTexture=texture;
+ NwrasSurfaceMaterial material;material.name="Test Checker";material.baseColorTexture=texture;
  auto materialId=s.CreateMaterial(material);assert(materialId!=NWrasInvalidMaterial);
  assert(s.SetMaterial(cube.entity,materialId));
  const auto* renderer=s.MeshRenderer(cube.entity);assert(renderer&&renderer->material==materialId);
