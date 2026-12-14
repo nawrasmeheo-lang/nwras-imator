@@ -80,6 +80,8 @@ NwrasScene gScene;
 NwrasEntityId gSceneRoot = NWrasInvalidEntity;
 NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
 GLuint gViewportTexture = 0;
+int gViewportTextureWidth = 0;
+int gViewportTextureHeight = 0;
 void InitializeDefaultScene() {
     gScene.Clear();
     gSceneRoot = gScene.CreateEntity("Scene Collection");
@@ -505,8 +507,15 @@ void DrawViewport() {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
-                     GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+        if (gViewportTextureWidth != rasterWidth || gViewportTextureHeight != rasterHeight) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
+                         GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+            gViewportTextureWidth = rasterWidth;
+            gViewportTextureHeight = rasterHeight;
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, rasterWidth, rasterHeight,
+                            GL_RGBA, GL_UNSIGNED_BYTE, rasterPixels.data());
+        }
         draw->AddImage((ImTextureID)(intptr_t)gViewportTexture,
             origin, ImVec2(origin.x + avail.x, origin.y + avail.y),
             ImVec2(0,1), ImVec2(1,0));
