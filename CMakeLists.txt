@@ -91,6 +91,7 @@ if(BUILD_TESTING)
         src/scene_model.cpp
         src/engine_core.cpp
         src/mesh_primitives.cpp
+        src/material_system.cpp
     )
     target_include_directories(nwras-scene-model-tests PRIVATE src)
     add_test(NAME scene-model-validation COMMAND nwras-scene-model-tests)
