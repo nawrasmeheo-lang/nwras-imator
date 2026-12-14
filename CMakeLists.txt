@@ -50,6 +50,14 @@ target_include_directories(nwras-example-hello PRIVATE
 )
 set_target_properties(nwras-example-hello PROPERTIES
     OUTPUT_NAME "hello_plugin"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/plugins/examples/cpp"
+)
+
+add_custom_command(TARGET nwras-example-hello POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/plugins/examples/cpp"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:nwras-example-hello>"
+        "${CMAKE_BINARY_DIR}/plugins/examples/cpp/$<TARGET_FILE_NAME:nwras-example-hello>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/plugins/examples/cpp/manifest.json"
+        "${CMAKE_BINARY_DIR}/plugins/examples/cpp/manifest.json"
 )
