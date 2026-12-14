@@ -14,16 +14,19 @@ public:
     bool Load(std::size_t index);
     void Unload(std::size_t index);
     void DrawRegisteredUI();
+    void DrawMenus();
     const std::vector<NwrasPluginRecord>& Plugins() const { return plugins_; }
     const std::string& LastError() const { return lastError_; }
 private:
     struct LoadedLibrary { void* handle = nullptr; NwrasPluginShutdownV1 shutdown = nullptr; };
     struct PanelRecord { std::string owner, id, title; NwrasUiCallbackV1 draw = nullptr; void* userData = nullptr; bool open = true; };
     struct CommandRecord { std::string owner, id, label; void (*execute)(void*) = nullptr; void* userData = nullptr; };
+    struct MenuItemRecord { std::string owner, menu, id, label, shortcut; void (*execute)(void*) = nullptr; void* userData = nullptr; };
     std::vector<NwrasPluginRecord> plugins_;
     std::vector<LoadedLibrary> libraries_;
     std::vector<PanelRecord> panels_;
     std::vector<CommandRecord> commands_;
+    std::vector<MenuItemRecord> menuItems_;
     std::string lastError_, initializingPluginId_;
     NwrasHostApiV1 hostApi_{};
     NwrasUiApiV1 uiApi_{};
@@ -38,4 +41,5 @@ private:
     static void UiSameLine();
     static int32_t RegisterPanel(void*, const NwrasPanelV1*);
     static int32_t RegisterCommand(void*, const NwrasCommandV1*);
+    static int32_t RegisterMenuItem(void*, const NwrasMenuItemV1*);
 };
