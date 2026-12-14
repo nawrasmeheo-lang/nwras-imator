@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <fstream>
+#include <string>
+#include <cctype>
+#include <utility>
 
 namespace {
 bool Finite(float v){return std::isfinite(v);}
@@ -27,6 +31,58 @@ bool NwrasValidateMaterial(const NwrasMaterial& m,std::string* error){
     }
     return true;
 }
+
+bool NwrasLoadTexturePpm(const std::string& path,NwrasTexture2D& texture,std::string* error){
+    std::ifstream in(path,std::ios::binary);
+    if(!in){if(error)*error="Could not open texture file.";return false;}
+    auto token=[&](std::string& value){
+        value.clear();char ch=0;
+        while(in.get(ch)){
+            if(ch=='#'){std::string comment;std::getline(in,comment);continue;}
+            if(!std::isspace(static_cast<unsigned char>(ch))){value.push_back(ch);break;}
+        }
+        while(in.get(ch)){
+            if(std::isspace(static_cast<unsigned char>(ch)))break;
+            value.push_back(ch);
+        }
+        return !value.empty();
+    };
+    std::string magic,w,h,maxValue;
+    if(!token(magic)||!token(w)||!token(h)||!token(maxValue)||(magic!="P3"&&magic!="P6")){
+        if(error)*error="Texture must be a valid P3 or P6 PPM image.";
+        return false;
+    }
+    try{
+        const unsigned long width=std::stoul(w),height=std::stoul(h),maximum=std::stoul(maxValue);
+        if(width==0||height==0||width>8192||height>8192||width*height>16777216ul||maximum==0||maximum>255){
+            if(error)*error="PPM dimensions or channel range are unsupported.";
+            return false;
+        }
+        NwrasTexture2D loaded;loaded.width=static_cast<std::uint32_t>(width);loaded.height=static_cast<std::uint32_t>(height);
+        loaded.rgba.resize(static_cast<std::size_t>(width*height)*4);
+        for(std::size_t pixel=0;pixel<static_cast<std::size_t>(width*height);++pixel){
+            unsigned int rgb[3]{};
+            if(magic=="P3"){
+                std::string value;
+                for(int channel=0;channel<3;++channel){
+                    if(!token(value)){if(error)*error="PPM pixel data is truncated.";return false;}
+                    rgb[channel]=static_cast<unsigned int>(std::stoul(value));
+                }
+            }else{
+                unsigned char bytes[3];
+                if(!in.read(reinterpret_cast<char*>(bytes),3)){if(error)*error="PPM pixel data is truncated.";return false;}
+                for(int channel=0;channel<3;++channel)rgb[channel]=bytes[channel];
+            }
+            for(int channel=0;channel<3;++channel){
+                if(rgb[channel]>maximum){if(error)*error="PPM channel value exceeds its declared maximum.";return false;}
+                loaded.rgba[pixel*4+channel]=static_cast<std::uint8_t>((rgb[channel]*255u+maximum/2u)/maximum);
+            }
+            loaded.rgba[pixel*4+3]=255;
+        }
+        texture=std::move(loaded);return true;
+    }catch(...){if(error)*error="PPM header or pixel data contains an invalid number.";return false;}
+}
+
 NwrasColor4 NwrasSampleTexture(const NwrasTexture2D& t,float u,float v){
     if(!NwrasValidateTexture(t)||!Finite(u)||!Finite(v))return {};
     u=u-std::floor(u);v=v-std::floor(v);
