@@ -1,9 +1,21 @@
 #include "../../native/include/nwras_plugin.h"
 static const NwrasHostApiV1* g_host = nullptr;
+static int32_t g_enabled = 1;
+static int32_t g_steps = 12;
+static float g_strength = 0.65f;
 static void DrawHelloPanel(const NwrasUiApiV1* ui, void*) {
+    if (!ui || ui->abi_version != NWRAS_PLUGIN_ABI_VERSION) return;
     ui->text("Hello from a native extension!");
     if (ui->button("Click me")) ui->text("Button pressed!");
     ui->separator();
+    /* Newer UI functions are optional tail fields in ABI v1. */
+    if (ui->struct_size >= sizeof(NwrasUiApiV1)) {
+        ui->checkbox("Enabled", &g_enabled);
+        ui->input_int("Step count", &g_steps);
+        ui->slider_float("Strength", &g_strength, 0.0f, 1.0f);
+        ui->same_line();
+        if (ui->button("Reset")) { g_steps = 12; g_strength = 0.65f; }
+    }
 }
 static void RunHelloCommand(void*) {
     if (g_host && g_host->log_info)
@@ -18,7 +30,7 @@ extern "C" NWRAS_PLUGIN_EXPORT int32_t nwras_plugin_init(
     info->struct_size = sizeof(NwrasPluginInfoV1);
     info->id = "org.nwras.examples.cpp-hello";
     info->name = "C++ Hello Extension";
-    info->version = "0.2.0";
+    info->version = "0.3.0";
     info->author = "Nwras-Imator";
     NwrasPanelV1 panel{sizeof(NwrasPanelV1), "hello.panel", "Hello Extension", &DrawHelloPanel, nullptr};
     NwrasCommandV1 command{sizeof(NwrasCommandV1), "hello.command", "Run Hello Command", &RunHelloCommand, nullptr};
