@@ -14,7 +14,7 @@ int main(){
     assert(std::fabs(NwrasSampleTexture(texture,1.1f,0.1f).r-a.r)<0.02f);
     {
         const char* path="nwras_material_test.ppm";
-        {std::ofstream file(path);file<<"P3\\n2 1\\n255\\n255 0 0 0 255 0\\n";}
+        {std::ofstream file(path);file<<"P3\n2 1\n255\n255 0 0 0 255 0\n";}
         NwrasTexture2D loaded;std::string error;
         assert(NwrasLoadTexturePpm(path,loaded,&error));
         assert(loaded.width==2&&loaded.height==1&&NwrasValidateTexture(loaded));
