@@ -137,7 +137,7 @@ void NwrasPluginManager::Scan(){
     libraries_.resize(plugins_.size());
 }
 bool NwrasPluginManager::Load(std::size_t index){
-    if(index>=plugins_.size())return false;auto& p=plugins_[index];if(p.loaded)return true;
+    if(index>=plugins_.size())return false;auto& p=plugins_[index];if(p.loaded)return true;lastError_.clear();
     if(p.status=="Duplicate extension ID"){lastError_="Duplicate extension IDs are not allowed.";return false;}
     if(p.language!="cpp"&&p.language!="rust"){lastError_="Only native C++/Rust plugins can be loaded.";return false;}
     std::error_code ec;const fs::path base=fs::weakly_canonical(p.folder,ec);
