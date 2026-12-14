@@ -32,6 +32,10 @@ private:
     static void UiText(const char*);
     static int32_t UiButton(const char*);
     static void UiSeparator();
+    static int32_t UiCheckbox(const char*, int32_t*);
+    static int32_t UiInputInt(const char*, int32_t*);
+    static int32_t UiSliderFloat(const char*, float*, float, float);
+    static void UiSameLine();
     static int32_t RegisterPanel(void*, const NwrasPanelV1*);
     static int32_t RegisterCommand(void*, const NwrasCommandV1*);
 };
