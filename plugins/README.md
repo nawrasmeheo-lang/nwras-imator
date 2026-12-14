@@ -78,14 +78,14 @@ Schema validator.
 
 ABI v1 exposes two host callbacks in `NwrasHostApiV1`:
 
-- `register_panel`: register a titled ImGui panel with a draw callback.
+- `register_panel`: register a titled extension panel with a draw callback.
 - `register_command`: register a command button with an execute callback.
 
-The host records registrations under the ID of the extension currently initializing.
+The host records registrations under the ID of the extension currently initializing. Panel callbacks receive the host-owned `NwrasUiApiV1` table, currently providing text, button, and separator controls. Panels appear as their own windows; commands appear in the **Extension Commands** window.
 When an extension is disabled, its panels and commands are removed before its library
 is unloaded. Callback function pointers and user data must remain valid until shutdown.
 Native extension UI callbacks execute on the application's UI thread and must return
-promptly; do not block or call ImGui from worker threads.
+promptly. Do not invoke UI callbacks from worker threads.
 
 The C++ example demonstrates both registrations. Build it with:
 
@@ -95,7 +95,7 @@ cmake --build build --target nwras-example-hello
 ```
 
 Then open **Window → Extension Manager**, scan, and enable **C++ Hello Extension**.
-The example binary is emitted next to its manifest. On Windows it is a DLL; on Linux
+CMake copies the example binary and manifest into `build/plugins/examples/cpp`, where the application can discover them when launched from the build directory. On Windows it is a DLL; on Linux
 it is a shared object; on macOS it is a dylib.
 
 The extension UI callback receives a small host-owned `NwrasUiApiV1` table (text, button,
