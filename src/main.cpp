@@ -17,6 +17,10 @@
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
 
+#ifndef GL_CLAMP_TO_EDGE
+#define GL_CLAMP_TO_EDGE 0x812F
+#endif
+
 namespace {
 constexpr ImVec4 kBackground(0.075f, 0.080f, 0.090f, 1.0f);
 constexpr ImVec4 kPanel(0.115f, 0.122f, 0.137f, 1.0f);
