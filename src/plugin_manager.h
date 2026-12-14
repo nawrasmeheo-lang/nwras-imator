@@ -12,6 +12,7 @@ public:
     NwrasPluginManager();
     ~NwrasPluginManager();
     void Scan();
+    bool InstallFromFolder(const std::string& sourceFolder);
     bool Load(std::size_t index);
     void Unload(std::size_t index);
     void DrawRegisteredUI();
