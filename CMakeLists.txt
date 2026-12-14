@@ -43,6 +43,20 @@ target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
 
 
+# Animation extension using the stable native scene/timeline plugin API.
+add_library(nwras-animation MODULE plugins/examples/cpp/animation_plugin.cpp)
+target_include_directories(nwras-animation PRIVATE plugins/native/include)
+set_target_properties(nwras-animation PROPERTIES OUTPUT_NAME "nwras_animation")
+add_custom_command(TARGET nwras-animation POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/plugins/examples/animation"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:nwras-animation>"
+        "${CMAKE_BINARY_DIR}/plugins/examples/animation/$<TARGET_FILE_NAME:nwras-animation>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/plugins/examples/animation/manifest.json"
+        "${CMAKE_BINARY_DIR}/plugins/examples/animation/manifest.json"
+)
+
 # Buildable example extension. The output is written beside its manifest.
 add_library(nwras-example-hello MODULE plugins/examples/cpp/hello_plugin.cpp)
 target_include_directories(nwras-example-hello PRIVATE
