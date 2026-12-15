@@ -44,6 +44,8 @@ int gSelectedAnimationKeyFrame = -1;
 bool gDraggingAnimationKey = false;
 char gAnimationFilePath[256] = "animation.nwanim";
 int gPlaybackFps = 24;
+int gPlaybackMode = 0;
+int gPlaybackDirection = 1;
 bool gShowGrid = true;
 bool gShowAxes = true;
 bool gShowToolbar = true;
@@ -940,7 +942,7 @@ void DrawTimeline() {
     ImGui::SameLine(); if (ImGui::SmallButton("<")) gFrame = std::max(gTimelineStartFrame, gFrame-1);
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f,0.42f,0.31f,1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) gPlaying = !gPlaying;
+    if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) { if(!gPlaying&&gPlaybackMode==2&&gFrame>=gTimelineEndFrame)gPlaybackDirection=-1; else if(!gPlaying&&gFrame<=gTimelineStartFrame)gPlaybackDirection=1; gPlaying = !gPlaying; }
     ImGui::PopStyleColor();
     ImGui::SameLine(); if (ImGui::SmallButton(">")) gFrame = std::min(gTimelineEndFrame, gFrame+1);
     ImGui::SameLine(); if (ImGui::SmallButton(">|")) gFrame = gTimelineEndFrame;
@@ -950,6 +952,7 @@ void DrawTimeline() {
     ImGui::SameLine(); ImGui::TextDisabled("FPS");
     ImGui::SameLine(); ImGui::SetNextItemWidth(52.0f); ImGui::InputInt("##PlaybackFPS",&gPlaybackFps,1,5);
     gPlaybackFps=std::max(1,std::min(120,gPlaybackFps));
+    ImGui::SameLine(); ImGui::SetNextItemWidth(92.0f); const char* playbackModes[]={"Loop","Once","Ping-Pong"}; ImGui::Combo("##PlaybackMode",&gPlaybackMode,playbackModes,3);
     ImGui::SameLine(); ImGui::TextDisabled("RANGE");
     ImGui::SameLine(); ImGui::SetNextItemWidth(54.0f); ImGui::InputInt("##StartFrame",&gTimelineStartFrame,1,10);
     ImGui::SameLine(); ImGui::TextUnformatted("-");
@@ -1649,8 +1652,16 @@ int main() {
                 const double frameDuration = 1.0 / static_cast<double>(gPlaybackFps);
                 while (playbackAccumulator >= frameDuration) {
                     playbackAccumulator -= frameDuration;
-                    ++gFrame;
-                    if (gFrame > gTimelineEndFrame) gFrame = gTimelineStartFrame;
+                    if(gPlaybackMode==0){
+                        ++gFrame;if(gFrame>gTimelineEndFrame)gFrame=gTimelineStartFrame;
+                    }else if(gPlaybackMode==1){
+                        if(gFrame<gTimelineEndFrame)++gFrame;
+                        else{gFrame=gTimelineEndFrame;gPlaying=false;playbackAccumulator=0.0;}
+                    }else{
+                        gFrame+=gPlaybackDirection;
+                        if(gFrame>gTimelineEndFrame){gPlaybackDirection=-1;gFrame=std::max(gTimelineStartFrame,gTimelineEndFrame-1);}
+                        else if(gFrame<gTimelineStartFrame){gPlaybackDirection=1;gFrame=std::min(gTimelineEndFrame,gTimelineStartFrame+1);}
+                    }
                 }
             } else playbackAccumulator = 0.0;
             if (lastEvaluatedFrame != gFrame || gPlaying) {
