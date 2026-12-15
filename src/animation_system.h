@@ -11,7 +11,7 @@ struct NwrasAnimationKey {
     NwrasCoreTransform transform{};
 };
 
-enum class NwrasInterpolation { Linear, Step };
+enum class NwrasInterpolation { Linear = 0, Step = 1, Smooth = 2 };
 
 class NwrasAnimationSystem {
 public:
