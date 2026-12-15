@@ -120,4 +120,5 @@ bool NwrasAnimationSystem::Deserialize(std::istream& in){
  }
  tracks_.swap(parsed);interpolation_.swap(modes);return true;
 }
-\nvoid NwrasAnimationSystem::Clear(){tracks_.clear();interpolation_.clear();}
+
+void NwrasAnimationSystem::Clear(){tracks_.clear();interpolation_.clear();}
