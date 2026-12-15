@@ -942,7 +942,7 @@ void DrawTimeline() {
     ImGui::SameLine(); if (ImGui::SmallButton("<")) gFrame = std::max(gTimelineStartFrame, gFrame-1);
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f,0.42f,0.31f,1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) { if(!gPlaying&&gPlaybackMode==2&&gFrame>=gTimelineEndFrame)gPlaybackDirection=-1; else if(!gPlaying&&gFrame<=gTimelineStartFrame)gPlaybackDirection=1; gPlaying = !gPlaying; }
+    if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) { if(!gPlaying){if(gPlaybackMode==2&&gFrame>=gTimelineEndFrame)gPlaybackDirection=-1;else if(gFrame<=gTimelineStartFrame)gPlaybackDirection=1;if(gPlaybackMode==1&&gFrame>=gTimelineEndFrame)gFrame=gTimelineStartFrame;gPlaying=true;}else gPlaying=false; }
     ImGui::PopStyleColor();
     ImGui::SameLine(); if (ImGui::SmallButton(">")) gFrame = std::min(gTimelineEndFrame, gFrame+1);
     ImGui::SameLine(); if (ImGui::SmallButton(">|")) gFrame = gTimelineEndFrame;
