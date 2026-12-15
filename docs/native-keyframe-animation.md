@@ -10,7 +10,7 @@ NWras has a native, renderer-independent transform animation system.
 - Timeline displays all animated entities and the selected entity, with a shared playhead.
 - Auto Key records transform edits made in the Properties panel.
 - Position, rotation (Euler controls backed by quaternions), and scale are keyable.
-- Per-track interpolation: Linear (position/scale lerp and quaternion SLERP) or Step (hold).
+- Per-track interpolation: Linear (position/scale lerp and quaternion SLERP), Step (hold), or Smooth (smoothstep easing for position/scale with quaternion SLERP).
 - Playback supports adjustable FPS and start/end frame range.
 
 ## Saving animation data
