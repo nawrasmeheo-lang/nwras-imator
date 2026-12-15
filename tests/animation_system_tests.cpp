@@ -22,6 +22,15 @@ int main(){
  assert(restored.KeyCount(7)==1);assert(restored.Interpolation(7)==NwrasInterpolation::Step);
  assert(restored.Evaluate(7,20,out));assert(std::fabs(out.position.x-0)<0.001f);
  std::stringstream corrupt("NOT_ANIMATION 1 0");assert(!restored.Deserialize(corrupt));assert(restored.KeyCount(7)==1);
- assert(animation.RemoveTrack(7));assert(animation.AnimatedEntities().empty());
+ NwrasCoreTransform low,high,mid;
+ low.position={0,0,0};high.position={10,0,0};
+ assert(animation.InsertKey(8,1,low));assert(animation.InsertKey(8,11,high));
+ assert(animation.SetInterpolation(8,NwrasInterpolation::Smooth));
+ assert(animation.Evaluate(8,3,mid));assert(std::fabs(mid.position.x-1.04f)<0.01f);
+ std::stringstream smoothFile;assert(animation.Serialize(smoothFile));
+ NwrasAnimationSystem smoothRestored;assert(smoothRestored.Deserialize(smoothFile));
+ assert(smoothRestored.Interpolation(8)==NwrasInterpolation::Smooth);
+ assert(smoothRestored.Evaluate(8,3,mid));assert(std::fabs(mid.position.x-1.04f)<0.01f);
+ assert(animation.RemoveTrack(7));assert(animation.RemoveTrack(8));assert(animation.AnimatedEntities().empty());
  std::cout<<"Animation system tests passed\n";
 }
