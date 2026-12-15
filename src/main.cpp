@@ -875,7 +875,7 @@ void DrawProperties() {
                 gAnimation.InsertKey(node->id, gFrame, node->local);
             if (ImGui::Button("Delete Key at Current Frame", ImVec2(-1,0)))
                 gAnimation.RemoveKey(node->id, gFrame);
-            int interpolation=gAnimation.Interpolation(node->id)==NwrasInterpolation::Linear?0:1;
+            int interpolation=static_cast<int>(gAnimation.Interpolation(node->id));
             const char* interpolationNames[]={"Linear (Quaternion SLERP)","Step / Hold","Smooth Ease In/Out"};
             if(ImGui::Combo("Interpolation",&interpolation,interpolationNames,3) && gAnimation.KeyCount(node->id)>0)
                 gAnimation.SetInterpolation(node->id,static_cast<NwrasInterpolation>(interpolation));
