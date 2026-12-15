@@ -89,13 +89,13 @@ bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTran
  return Evaluate(entity,frame,result,Interpolation(entity));
 }
 bool NwrasAnimationSystem::Serialize(std::ostream& out)const{
- out<<"NWRAS_ANIMATION 1\\n"<<tracks_.size()<<'\\n';
+ out<<"NWRAS_ANIMATION 1\n"<<tracks_.size()<<'\n';
  for(auto id:AnimatedEntities()){
-  const auto& keys=tracks_.at(id);out<<id<<' '<<static_cast<int>(Interpolation(id))<<' '<<keys.size()<<'\\n';
+  const auto& keys=tracks_.at(id);out<<id<<' '<<static_cast<int>(Interpolation(id))<<' '<<keys.size()<<'\n';
   for(const auto& k:keys){const auto&t=k.transform;
    out<<k.frame<<' '<<t.position.x<<' '<<t.position.y<<' '<<t.position.z<<' '
       <<t.rotation.x<<' '<<t.rotation.y<<' '<<t.rotation.z<<' '<<t.rotation.w<<' '
-      <<t.scale.x<<' '<<t.scale.y<<' '<<t.scale.z<<'\\n';
+      <<t.scale.x<<' '<<t.scale.y<<' '<<t.scale.z<<'\n';
   }
  }
  return static_cast<bool>(out);
