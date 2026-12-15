@@ -876,7 +876,7 @@ void DrawProperties() {
             if (ImGui::Button("Delete Key at Current Frame", ImVec2(-1,0)))
                 gAnimation.RemoveKey(node->id, gFrame);
             int interpolation=gAnimation.Interpolation(node->id)==NwrasInterpolation::Linear?0:1;
-            const char* interpolationNames[]={"Linear / Smooth Rotation","Step / Hold"};
+            const char* interpolationNames[]={"Linear (Quaternion SLERP)","Step / Hold"};
             if(ImGui::Combo("Interpolation",&interpolation,interpolationNames,2) && gAnimation.KeyCount(node->id)>0)
                 gAnimation.SetInterpolation(node->id,interpolation==0?NwrasInterpolation::Linear:NwrasInterpolation::Step);
 
@@ -1010,10 +1010,14 @@ void DrawTimeline() {
                 const auto* keys=gAnimation.Keys(id);
                 if(keys)for(const auto& key:*keys){
                     float kx=trackStart.x+trackWidth*(static_cast<float>(key.frame-gTimelineStartFrame)/frameSpan);
-                    if(std::fabs(mouse.x-kx)<=8.0f){gSelectedAnimationKeyEntity=id;gSelectedAnimationKeyFrame=key.frame;gDraggingAnimationKey=true;break;}
+                    if(std::fabs(mouse.x-kx)<=8.0f){gSelectedEntity=id;gSelectedAnimationKeyEntity=id;gSelectedAnimationKeyFrame=key.frame;gDraggingAnimationKey=true;break;}
                 }
             }
         }
+    }
+    if(hovered&&ImGui::IsMouseClicked(0)&&mouse.x>=startPos.x&&mouse.x<trackStart.x&&mouse.y>=startPos.y+rulerHeight&&mouse.y<rowsBottom){
+        int row=static_cast<int>((mouse.y-startPos.y-rulerHeight)/rowHeight);
+        if(row>=0&&row<static_cast<int>(tracks.size()))gSelectedEntity=tracks[static_cast<std::size_t>(row)];
     }
     if(gDraggingAnimationKey&&hovered&&ImGui::IsMouseDragging(0,3.0f)&&gSelectedAnimationKeyEntity!=NWrasInvalidEntity){
         int target=frameFromX(mouse.x);
