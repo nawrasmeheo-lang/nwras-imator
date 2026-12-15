@@ -1,6 +1,8 @@
 #include "animation_system.h"
 #include <algorithm>
 #include <cmath>
+#include <istream>
+#include <ostream>
 
 namespace {
 bool Finite(float v){return std::isfinite(v);}
@@ -59,4 +61,60 @@ bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTran
 std::size_t NwrasAnimationSystem::KeyCount(NwrasEntityId entity)const{auto i=tracks_.find(entity);return i==tracks_.end()?0:i->second.size();}
 const std::vector<NwrasAnimationKey>* NwrasAnimationSystem::Keys(NwrasEntityId entity)const{auto i=tracks_.find(entity);return i==tracks_.end()?nullptr:&i->second;}
 std::vector<NwrasEntityId> NwrasAnimationSystem::AnimatedEntities()const{std::vector<NwrasEntityId> ids;ids.reserve(tracks_.size());for(const auto&p:tracks_)ids.push_back(p.first);std::sort(ids.begin(),ids.end());return ids;}
-void NwrasAnimationSystem::Clear(){tracks_.clear();}
+
+bool NwrasAnimationSystem::MoveKey(NwrasEntityId entity,int fromFrame,int toFrame){
+ if(fromFrame<1||toFrame<1||fromFrame==toFrame)return false;
+ auto it=tracks_.find(entity);if(it==tracks_.end())return false;
+ auto& keys=it->second;
+ auto src=std::lower_bound(keys.begin(),keys.end(),fromFrame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
+ if(src==keys.end()||src->frame!=fromFrame)return false;
+ auto dst=std::lower_bound(keys.begin(),keys.end(),toFrame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
+ if(dst!=keys.end()&&dst->frame==toFrame)return false;
+ NwrasAnimationKey moved=*src;moved.frame=toFrame;keys.erase(src);
+ dst=std::lower_bound(keys.begin(),keys.end(),toFrame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
+ keys.insert(dst,moved);return true;
+}
+bool NwrasAnimationSystem::SetKeyTransform(NwrasEntityId entity,int frame,const NwrasCoreTransform& value){
+ if(frame<1||!Valid(value))return false;auto it=tracks_.find(entity);if(it==tracks_.end())return false;
+ auto key=std::lower_bound(it->second.begin(),it->second.end(),frame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
+ if(key==it->second.end()||key->frame!=frame)return false;key->transform=value;return true;
+}
+bool NwrasAnimationSystem::SetInterpolation(NwrasEntityId entity,NwrasInterpolation mode){
+ if(tracks_.find(entity)==tracks_.end())return false;interpolation_[entity]=mode;return true;
+}
+NwrasInterpolation NwrasAnimationSystem::Interpolation(NwrasEntityId entity)const{
+ auto it=interpolation_.find(entity);return it==interpolation_.end()?NwrasInterpolation::Linear:it->second;
+}
+bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTransform& result)const{
+ return Evaluate(entity,frame,result,Interpolation(entity));
+}
+bool NwrasAnimationSystem::Serialize(std::ostream& out)const{
+ out<<"NWRAS_ANIMATION 1\\n"<<tracks_.size()<<'\\n';
+ for(auto id:AnimatedEntities()){
+  const auto& keys=tracks_.at(id);out<<id<<' '<<static_cast<int>(Interpolation(id))<<' '<<keys.size()<<'\\n';
+  for(const auto& k:keys){const auto&t=k.transform;
+   out<<k.frame<<' '<<t.position.x<<' '<<t.position.y<<' '<<t.position.z<<' '
+      <<t.rotation.x<<' '<<t.rotation.y<<' '<<t.rotation.z<<' '<<t.rotation.w<<' '
+      <<t.scale.x<<' '<<t.scale.y<<' '<<t.scale.z<<'\\n';
+  }
+ }
+ return static_cast<bool>(out);
+}
+bool NwrasAnimationSystem::Deserialize(std::istream& in){
+ std::string magic;unsigned version=0;std::size_t count=0;
+ if(!(in>>magic>>version)||magic!="NWRAS_ANIMATION"||version!=1||!(in>>count)||count>100000)return false;
+ decltype(tracks_) parsed;decltype(interpolation_) modes;
+ for(std::size_t i=0;i<count;++i){
+  NwrasEntityId id=0;int mode=0;std::size_t keysCount=0;
+  if(!(in>>id>>mode>>keysCount)||id==NWrasInvalidEntity||(mode!=0&&mode!=1)||keysCount==0||keysCount>1000000||parsed.count(id))return false;
+  auto& keys=parsed[id];keys.reserve(keysCount);int previous=0;
+  for(std::size_t k=0;k<keysCount;++k){
+   NwrasAnimationKey key;auto&t=key.transform;
+   if(!(in>>key.frame>>t.position.x>>t.position.y>>t.position.z>>t.rotation.x>>t.rotation.y>>t.rotation.z>>t.rotation.w>>t.scale.x>>t.scale.y>>t.scale.z)||key.frame<=previous||!Valid(t))return false;
+   previous=key.frame;keys.push_back(key);
+  }
+  modes[id]=static_cast<NwrasInterpolation>(mode);
+ }
+ tracks_.swap(parsed);interpolation_.swap(modes);return true;
+}
+\nvoid NwrasAnimationSystem::Clear(){tracks_.clear();interpolation_.clear();}
