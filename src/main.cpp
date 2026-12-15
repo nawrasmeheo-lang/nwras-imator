@@ -876,9 +876,9 @@ void DrawProperties() {
             if (ImGui::Button("Delete Key at Current Frame", ImVec2(-1,0)))
                 gAnimation.RemoveKey(node->id, gFrame);
             int interpolation=gAnimation.Interpolation(node->id)==NwrasInterpolation::Linear?0:1;
-            const char* interpolationNames[]={"Linear (Quaternion SLERP)","Step / Hold"};
-            if(ImGui::Combo("Interpolation",&interpolation,interpolationNames,2) && gAnimation.KeyCount(node->id)>0)
-                gAnimation.SetInterpolation(node->id,interpolation==0?NwrasInterpolation::Linear:NwrasInterpolation::Step);
+            const char* interpolationNames[]={"Linear (Quaternion SLERP)","Step / Hold","Smooth Ease In/Out"};
+            if(ImGui::Combo("Interpolation",&interpolation,interpolationNames,3) && gAnimation.KeyCount(node->id)>0)
+                gAnimation.SetInterpolation(node->id,static_cast<NwrasInterpolation>(interpolation));
 
             if (const auto* component=gScene.MeshRenderer(node->id)) {
                 bool visible=component->visible;
