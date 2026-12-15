@@ -1015,7 +1015,7 @@ void DrawTimeline() {
             }
         }
     }
-    if(gDraggingAnimationKey&&hovered&&ImGui::IsMouseDown(0)&&gSelectedAnimationKeyEntity!=NWrasInvalidEntity){
+    if(gDraggingAnimationKey&&hovered&&ImGui::IsMouseDragging(0,3.0f)&&gSelectedAnimationKeyEntity!=NWrasInvalidEntity){
         int target=frameFromX(mouse.x);
         if(target!=gSelectedAnimationKeyFrame&&gAnimation.MoveKey(gSelectedAnimationKeyEntity,gSelectedAnimationKeyFrame,target))
             gSelectedAnimationKeyFrame=target;
