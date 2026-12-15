@@ -1,30 +1,34 @@
 # Native Keyframe Animation
 
-NWras now has a native, renderer-independent transform animation system.
+NWras has a native, renderer-independent transform animation system.
 
-## Features
+## Editing
 
-- Per-entity transform tracks.
-- Insert or replace a keyframe at an integer frame.
-- Remove a key at a frame or remove a complete track.
-- Linear interpolation for position and scale.
-- Quaternion spherical interpolation (SLERP) for rotation.
-- Step interpolation option for hold-style animation.
-- Ordered key storage and deterministic evaluation.
-- Editor controls in Object Properties to insert/delete a key at the current frame.
-- Timeline displays the selected object's real keyframes instead of placeholder diamonds.
-- Timeline Play evaluates animation at 24 frames per second; the current scene transform is updated from the animation tracks.
+- Independent transform tracks for scene entities.
+- Insert or replace a keyframe at the current integer frame.
+- Select a keyframe in the Timeline, drag it to another frame, or delete it.
+- Timeline displays all animated entities and the selected entity, with a shared playhead.
+- Auto Key records transform edits made in the Properties panel.
+- Position, rotation (Euler controls backed by quaternions), and scale are keyable.
+- Per-track interpolation: Linear (position/scale lerp and quaternion SLERP) or Step (hold).
+- Playback supports adjustable FPS and start/end frame range.
 
-## Workflow
+## Saving animation data
 
-1. Select an object in the Outliner.
-2. At frame 1, position/rotate/scale it and press **Insert Keyframe at Current Frame** in Properties.
-3. Move to another frame and change its transform.
-4. Insert another keyframe.
-5. Press Play in the Timeline to preview the interpolated motion.
+Use the Timeline's animation file path and **Save Animation** / **Load Animation** controls.
+The native `.nwanim` text format stores entity IDs, interpolation mode, frame numbers, and complete transforms.
+Deserialization validates the file into temporary storage before replacing the active animation data, so a malformed file does not partially overwrite existing tracks.
 
-In this first stage, transform editing is keyed manually. There is no auto-key mode, key selection/dragging in the timeline, Bezier graph editor, animation clips/actions, skeletal rigging, constraints, or persistence/serialization of animation tracks yet. The tracks currently live in memory and are cleared when the default scene is reinitialized.
+Animation data is saved as a separate animation file. The current project browser in the application is still a UI mock and there is not yet a complete scene-project serializer; this animation file therefore does not package meshes, materials, or the scene itself. Entity IDs must match the scene when loading.
 
 ## Runtime API
 
-Use `NwrasAnimationSystem::InsertKey`, `Evaluate`, `RemoveKey`, and `Keys`. The system has no ImGui or renderer dependency and is covered by `nwras-animation-system-tests`.
+- `InsertKey`, `RemoveKey`, `MoveKey`, `SetKeyTransform`
+- `SetInterpolation`, `Interpolation`, `Evaluate`
+- `Serialize`, `Deserialize`, `AnimatedEntities`, `Keys`
+
+The system has no ImGui or renderer dependency and is covered by `nwras-animation-system-tests`.
+
+## Current scope
+
+This is a transform animation system, not a complete character animation suite. Skeletal rigs, skinning, IK, constraints, Bezier graph editing, animation clips/NLA, audio synchronization, and full scene/project packaging are not implemented yet. Auto Key currently records Properties-panel transform edits; transform-gizmo auto-key integration remains future work.
