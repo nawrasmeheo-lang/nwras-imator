@@ -973,7 +973,7 @@ void DrawTimeline() {
     float bottom=start.y+rulerHeight+rowHeight;
     draw->AddLine(ImVec2(headX,start.y),ImVec2(headX,bottom),IM_COL32(238,91,75,255),2.0f);
     draw->AddTriangleFilled(ImVec2(headX-5,start.y+1),ImVec2(headX+5,start.y+1),ImVec2(headX,start.y+8),IM_COL32(238,91,75,255));
-    ImGui::Dummy(ImVec2(fullWidth,rulerHeight+3.0f*rowHeight));
+    ImGui::Dummy(ImVec2(fullWidth,rulerHeight+rowHeight));
     ImGui::EndChild();
     ImGui::End();
 }
