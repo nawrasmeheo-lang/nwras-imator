@@ -42,9 +42,9 @@ bool NwrasAnimationSystem::RemoveKey(NwrasEntityId entity,int frame){
  auto it=tracks_.find(entity);if(it==tracks_.end())return false;
  auto& keys=it->second;auto key=std::lower_bound(keys.begin(),keys.end(),frame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
  if(key==keys.end()||key->frame!=frame)return false;
- keys.erase(key);if(keys.empty())tracks_.erase(it);return true;
+ keys.erase(key);if(keys.empty()){tracks_.erase(it);interpolation_.erase(entity);}return true;
 }
-bool NwrasAnimationSystem::RemoveTrack(NwrasEntityId entity){return tracks_.erase(entity)>0;}
+bool NwrasAnimationSystem::RemoveTrack(NwrasEntityId entity){interpolation_.erase(entity);return tracks_.erase(entity)>0;}
 bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTransform& result,NwrasInterpolation mode)const{
  auto it=tracks_.find(entity);if(it==tracks_.end()||it->second.empty()||frame<1)return false;
  const auto& keys=it->second;
@@ -54,7 +54,8 @@ bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTran
  if(upper->frame==frame){result=upper->transform;return true;}
  const auto& b=*upper;const auto& a=*(upper-1);
  if(mode==NwrasInterpolation::Step){result=a.transform;return true;}
- const float t=static_cast<float>(frame-a.frame)/static_cast<float>(b.frame-a.frame);
+ float t=static_cast<float>(frame-a.frame)/static_cast<float>(b.frame-a.frame);
+ if(mode==NwrasInterpolation::Smooth)t=t*t*(3.0f-2.0f*t);
  result.position={Lerp(a.transform.position.x,b.transform.position.x,t),Lerp(a.transform.position.y,b.transform.position.y,t),Lerp(a.transform.position.z,b.transform.position.z,t)};
  result.scale={Lerp(a.transform.scale.x,b.transform.scale.x,t),Lerp(a.transform.scale.y,b.transform.scale.y,t),Lerp(a.transform.scale.z,b.transform.scale.z,t)};
  result.rotation=Slerp(a.transform.rotation,b.transform.rotation,t);
@@ -109,7 +110,7 @@ bool NwrasAnimationSystem::Deserialize(std::istream& in){
  decltype(tracks_) parsed;decltype(interpolation_) modes;
  for(std::size_t i=0;i<count;++i){
   NwrasEntityId id=0;int mode=0;std::size_t keysCount=0;
-  if(!(in>>id>>mode>>keysCount)||id==NWrasInvalidEntity||(mode!=0&&mode!=1)||keysCount==0||keysCount>1000000||parsed.count(id))return false;
+  if(!(in>>id>>mode>>keysCount)||id==NWrasInvalidEntity||(mode<0||mode>2)||keysCount==0||keysCount>1000000||parsed.count(id))return false;
   auto& keys=parsed[id];keys.reserve(keysCount);int previous=0;
   for(std::size_t k=0;k<keysCount;++k){
    NwrasAnimationKey key;auto&t=key.transform;
