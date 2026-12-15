@@ -39,7 +39,7 @@ target_include_directories(imgui_lib PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_D
 target_link_libraries(imgui_lib PUBLIC glfw)
 
 find_package(OpenGL REQUIRED)
-add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp src/engine_core.cpp src/mesh_primitives.cpp src/scene_model.cpp src/material_system.cpp)
+add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp src/engine_core.cpp src/mesh_primitives.cpp src/scene_model.cpp src/material_system.cpp src/game_runtime.cpp)
 target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
 
@@ -97,4 +97,8 @@ if(BUILD_TESTING)
     add_executable(nwras-material-system-tests tests/material_system_tests.cpp src/material_system.cpp)
     target_include_directories(nwras-material-system-tests PRIVATE src)
     add_test(NAME material-system-validation COMMAND nwras-material-system-tests)
+
+    add_executable(nwras-game-runtime-tests tests/game_runtime_tests.cpp src/game_runtime.cpp src/scene_model.cpp src/engine_core.cpp src/mesh_primitives.cpp src/material_system.cpp)
+    target_include_directories(nwras-game-runtime-tests PRIVATE src)
+    add_test(NAME game-runtime-validation COMMAND nwras-game-runtime-tests)
 endif()
