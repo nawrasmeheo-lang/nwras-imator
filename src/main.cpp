@@ -11,6 +11,7 @@
 #include "render_backend.h"
 #include "low_end_viewport.h"
 #include "scene_model.h"
+#include "animation_system.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -89,6 +90,7 @@ bool gShowPluginManager = false;
 bool gShowRenderSettings = false;
 NwrasPluginManager gPluginManager;
 NwrasScene gScene;
+NwrasAnimationSystem gAnimation;
 NwrasEntityId gSceneRoot = NWrasInvalidEntity;
 NwrasEntityId gSelectedEntity = NWrasInvalidEntity;
 NwrasTextureId gCheckerTexture = NWrasInvalidTexture;
@@ -845,6 +847,14 @@ void DrawProperties() {
             if (ImGui::DragFloat3("Scale",scale,0.01f,0.001f,1000.0f,"%.3f")) {
                 auto t=node->local; t.scale={scale[0],scale[1],scale[2]}; gScene.SetEntityTransform(node->id,t);
             }
+            ImGui::Separator();
+            ImGui::TextDisabled("ANIMATION");
+            ImGui::Text("Keyframes: %d", static_cast<int>(gAnimation.KeyCount(node->id)));
+            if (ImGui::Button("Insert Keyframe at Current Frame", ImVec2(-1,0)))
+                gAnimation.InsertKey(node->id, gFrame, node->local);
+            if (ImGui::Button("Delete Key at Current Frame", ImVec2(-1,0)))
+                gAnimation.RemoveKey(node->id, gFrame);
+
             if (const auto* component=gScene.MeshRenderer(node->id)) {
                 bool visible=component->visible;
                 if (ImGui::Checkbox("Visible",&visible)) gScene.SetMeshVisible(node->id,visible);
