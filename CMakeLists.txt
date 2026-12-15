@@ -39,7 +39,7 @@ target_include_directories(imgui_lib PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_D
 target_link_libraries(imgui_lib PUBLIC glfw)
 
 find_package(OpenGL REQUIRED)
-add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp src/engine_core.cpp src/mesh_primitives.cpp src/scene_model.cpp src/material_system.cpp src/game_runtime.cpp src/cpu_renderer.cpp)
+add_executable(nwras-imator src/main.cpp src/plugin_manager.cpp src/render_backend.cpp src/render_scene.cpp src/low_end_viewport.cpp src/engine_core.cpp src/mesh_primitives.cpp src/scene_model.cpp src/material_system.cpp src/game_runtime.cpp src/cpu_renderer.cpp src/animation_system.cpp)
 target_include_directories(nwras-imator PRIVATE plugins/native/include src)
 target_link_libraries(nwras-imator PRIVATE imgui_lib OpenGL::GL ${CMAKE_DL_LIBS})
 
@@ -105,4 +105,8 @@ if(BUILD_TESTING)
     add_executable(nwras-cpu-renderer-tests tests/cpu_renderer_tests.cpp src/cpu_renderer.cpp src/render_scene.cpp)
     target_include_directories(nwras-cpu-renderer-tests PRIVATE src)
     add_test(NAME cpu-renderer-validation COMMAND nwras-cpu-renderer-tests)
+
+    add_executable(nwras-animation-system-tests tests/animation_system_tests.cpp src/animation_system.cpp src/engine_core.cpp)
+    target_include_directories(nwras-animation-system-tests PRIVATE src)
+    add_test(NAME animation-system-validation COMMAND nwras-animation-system-tests)
 endif()
