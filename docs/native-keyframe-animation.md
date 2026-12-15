@@ -31,4 +31,4 @@ The system has no ImGui or renderer dependency and is covered by `nwras-animatio
 
 ## Current scope
 
-This is a transform animation system, not a complete character animation suite. Skeletal rigs, skinning, IK, constraints, Bezier graph editing, animation clips/NLA, audio synchronization, and full scene/project packaging are not implemented yet. Auto Key currently records Properties-panel transform edits; transform-gizmo auto-key integration remains future work.
+This is a transform animation system, not a complete character animation suite. Skeletal rigs, skinning, IK, constraints, Bezier graph editing, animation clips/NLA, audio synchronization, and full scene/project packaging are not implemented yet. Auto Key records transform edits from both the Properties panel and viewport transform gizmos.
