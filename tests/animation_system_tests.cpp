@@ -14,7 +14,8 @@ int main(){
  assert(animation.InsertKey(7,11,a));assert(animation.KeyCount(7)==2);assert(animation.RemoveKey(7,1));assert(animation.KeyCount(7)==1);
  assert(!animation.InsertKey(0,1,a));assert(!animation.InsertKey(7,0,a));assert(!animation.Evaluate(99,2,out));
  assert(animation.SetInterpolation(7,NwrasInterpolation::Step));
- assert(animation.Interpolation(7)==NwrasInterpolation::Step);\n assert(!animation.SetInterpolation(7,static_cast<NwrasInterpolation>(99)));
+ assert(animation.Interpolation(7)==NwrasInterpolation::Step);
+ assert(!animation.SetInterpolation(7,static_cast<NwrasInterpolation>(99)));
  assert(animation.MoveKey(7,11,20));assert(animation.Keys(7)->back().frame==20);
  assert(!animation.MoveKey(7,20,20));
  std::stringstream saved;assert(animation.Serialize(saved));
