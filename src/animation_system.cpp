@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 #include <istream>
+#include <iomanip>
+#include <limits>
 #include <ostream>
 
 namespace {
@@ -89,6 +91,7 @@ bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTran
  return Evaluate(entity,frame,result,Interpolation(entity));
 }
 bool NwrasAnimationSystem::Serialize(std::ostream& out)const{
+ const auto oldPrecision=out.precision();out<<std::setprecision(std::numeric_limits<float>::max_digits10);
  out<<"NWRAS_ANIMATION 1\n"<<tracks_.size()<<'\n';
  for(auto id:AnimatedEntities()){
   const auto& keys=tracks_.at(id);out<<id<<' '<<static_cast<int>(Interpolation(id))<<' '<<keys.size()<<'\n';
@@ -98,7 +101,7 @@ bool NwrasAnimationSystem::Serialize(std::ostream& out)const{
       <<t.scale.x<<' '<<t.scale.y<<' '<<t.scale.z<<'\n';
   }
  }
- return static_cast<bool>(out);
+ const bool success=static_cast<bool>(out);out.precision(oldPrecision);return success;
 }
 bool NwrasAnimationSystem::Deserialize(std::istream& in){
  std::string magic;unsigned version=0;std::size_t count=0;
