@@ -22,9 +22,15 @@ NwrasRenderBackendRegistry::NwrasRenderBackendRegistry() {
         false
     });
     backends_.push_back({
+        "nwras-cpu-path-tracer", "NWras CPU Path Tracer", "Final",
+        "Available (early CPU renderer)",
+        "Built-in CPU triangle renderer with direct lighting, hard shadows, and a simple diffuse bounce approximation. Designed for systems without modern GPU compute; not yet a full unbiased path tracer.",
+        true
+    });
+    backends_.push_back({
         "cycles", "Blender Cycles", "Final",
         "Not integrated",
-        "Planned physically based path-tracing backend. Scene/material translation and the C++ API integration are still required.",
+        "External Cycles integration is not included. NWras has its own independent CPU renderer.",
         false
     });
 }
