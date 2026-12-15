@@ -1010,7 +1010,7 @@ void DrawTimeline() {
                 const auto* keys=gAnimation.Keys(id);
                 if(keys)for(const auto& key:*keys){
                     float kx=trackStart.x+trackWidth*(static_cast<float>(key.frame-gTimelineStartFrame)/frameSpan);
-                    if(std::fabs(mouse.x-kx)<=8.0f){gSelectedEntity=id;gSelectedAnimationKeyEntity=id;gSelectedAnimationKeyFrame=key.frame;gDraggingAnimationKey=true;break;}
+                    if(std::fabs(mouse.x-kx)<=8.0f){gFrame=key.frame;gSelectedEntity=id;gSelectedAnimationKeyEntity=id;gSelectedAnimationKeyFrame=key.frame;gDraggingAnimationKey=true;break;}
                 }
             }
         }
