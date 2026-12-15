@@ -682,6 +682,7 @@ void DrawViewport() {
             }
         }
         gScene.SetEntityTransform(dragEntity,updated);
+        if(gAutoKey) gAnimation.InsertKey(dragEntity,gFrame,updated);
     }
     if(activeAxis>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)){
         if(dragEntity==gSelectedEntity) {
