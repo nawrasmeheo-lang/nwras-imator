@@ -932,69 +932,120 @@ void DrawTimeline() {
     if (!gShowTimeline) return;
     ImGui::Begin("Timeline");
     if (!DrawEditorTypeSelector("Timeline", &gTimelineEditor, 1)) { ImGui::End(); return; }
-    ImGui::BeginChild("TimelineControls", ImVec2(0, 34), false);
-    if (ImGui::SmallButton("|<")) gFrame = 1;
-    ImGui::SameLine();
-    if (ImGui::SmallButton("<")) gFrame = std::max(1, gFrame-1);
+    ImGui::BeginChild("TimelineControls", ImVec2(0, 62), false);
+    if (ImGui::SmallButton("|<")) gFrame = gTimelineStartFrame;
+    ImGui::SameLine(); if (ImGui::SmallButton("<")) gFrame = std::max(gTimelineStartFrame, gFrame-1);
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, gPlaying ? ImVec4(0.20f,0.42f,0.31f,1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
     if (ImGui::Button(gPlaying ? "Pause" : "Play", ImVec2(54,0))) gPlaying = !gPlaying;
     ImGui::PopStyleColor();
+    ImGui::SameLine(); if (ImGui::SmallButton(">")) gFrame = std::min(gTimelineEndFrame, gFrame+1);
+    ImGui::SameLine(); if (ImGui::SmallButton(">|")) gFrame = gTimelineEndFrame;
+    ImGui::SameLine(); ImGui::TextDisabled("FRAME");
+    ImGui::SameLine(); ImGui::SetNextItemWidth(68.0f); ImGui::InputInt("##CurrentFrame",&gFrame,1,10);
+    gFrame=std::max(gTimelineStartFrame,std::min(gTimelineEndFrame,gFrame));
+    ImGui::SameLine(); ImGui::TextDisabled("FPS");
+    ImGui::SameLine(); ImGui::SetNextItemWidth(52.0f); ImGui::InputInt("##PlaybackFPS",&gPlaybackFps,1,5);
+    gPlaybackFps=std::max(1,std::min(120,gPlaybackFps));
+    ImGui::SameLine(); ImGui::TextDisabled("RANGE");
+    ImGui::SameLine(); ImGui::SetNextItemWidth(54.0f); ImGui::InputInt("##StartFrame",&gTimelineStartFrame,1,10);
+    ImGui::SameLine(); ImGui::TextUnformatted("-");
+    ImGui::SameLine(); ImGui::SetNextItemWidth(54.0f); ImGui::InputInt("##EndFrame",&gTimelineEndFrame,1,10);
+    gTimelineStartFrame=std::max(1,gTimelineStartFrame);gTimelineEndFrame=std::max(gTimelineStartFrame+1,gTimelineEndFrame);
+    gFrame=std::max(gTimelineStartFrame,std::min(gTimelineEndFrame,gFrame));
+    ImGui::SameLine(); ImGui::Checkbox("Auto Key",&gAutoKey);
+    ImGui::SetNextItemWidth(190.0f); ImGui::InputText("##AnimationPath",gAnimationFilePath,sizeof(gAnimationFilePath));
     ImGui::SameLine();
-    if (ImGui::SmallButton(">")) gFrame = std::min(250, gFrame+1);
+    if(ImGui::SmallButton("Save Animation")){
+        std::ofstream out(gAnimationFilePath,std::ios::trunc);
+        if(!out||!gAnimation.Serialize(out)) ImGui::OpenPopup("AnimationSaveError");
+    }
     ImGui::SameLine();
-    if (ImGui::SmallButton(">|")) gFrame = 250;
-    ImGui::SameLine();
-    ImGui::TextDisabled("FRAME");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(76.0f);
-    ImGui::InputInt("##CurrentFrame", &gFrame, 1, 10);
-    gFrame = std::max(1, std::min(250, gFrame));
-    ImGui::SameLine();
-    ImGui::TextDisabled("/ 250");
+    if(ImGui::SmallButton("Load Animation")){
+        std::ifstream in(gAnimationFilePath);
+        if(in&&gAnimation.Deserialize(in)){
+            for(auto id:gAnimation.AnimatedEntities()){NwrasCoreTransform t;if(gAnimation.Evaluate(id,gFrame,t))gScene.SetEntityTransform(id,t);}
+        }else ImGui::OpenPopup("AnimationLoadError");
+    }
+    if(ImGui::BeginPopup("AnimationSaveError")){ImGui::TextUnformatted("Could not save animation file.");if(ImGui::Button("Close"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}
+    if(ImGui::BeginPopup("AnimationLoadError")){ImGui::TextUnformatted("Invalid or unreadable animation file.");if(ImGui::Button("Close"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}
     ImGui::EndChild();
     ImGui::Separator();
-    ImGui::BeginChild("TimelineTracks", ImVec2(0,0), false);
-    const float labelWidth=122.0f, rulerHeight=30.0f, rowHeight=27.0f;
+    ImGui::BeginChild("TimelineTracks",ImVec2(0,0),false);
+    const float labelWidth=132.0f,rulerHeight=30.0f,rowHeight=27.0f;
     ImDrawList* draw=ImGui::GetWindowDrawList();
-    ImVec2 start=ImGui::GetCursorScreenPos();
-    float fullWidth=std::max(100.0f,ImGui::GetContentRegionAvail().x);
+    ImVec2 startPos=ImGui::GetCursorScreenPos();
+    float fullWidth=std::max(120.0f,ImGui::GetContentRegionAvail().x);
     float trackWidth=std::max(80.0f,fullWidth-labelWidth);
-    ImVec2 trackStart(start.x+labelWidth,start.y);
-    draw->AddRectFilled(start,ImVec2(start.x+fullWidth,start.y+rulerHeight),IM_COL32(29,32,38,255));
-    draw->AddText(ImVec2(start.x+8,start.y+8),IM_COL32(151,158,170,255),"CHANNELS");
-    for(int frame=0;frame<=250;frame+=5){
-        float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
-        bool major=frame%25==0;
-        draw->AddLine(ImVec2(x,start.y+(major?8.0f:16.0f)),ImVec2(x,start.y+rulerHeight),
-                      major?IM_COL32(112,120,134,220):IM_COL32(76,83,96,150));
-        if(major){char label[16];std::snprintf(label,sizeof(label),"%d",frame);
-            draw->AddText(ImVec2(x+3,start.y+2),IM_COL32(170,177,189,255),label);}
+    float frameSpan=static_cast<float>(gTimelineEndFrame-gTimelineStartFrame);
+    ImVec2 trackStart(startPos.x+labelWidth,startPos.y);
+    draw->AddRectFilled(startPos,ImVec2(startPos.x+fullWidth,startPos.y+rulerHeight),IM_COL32(29,32,38,255));
+    draw->AddText(ImVec2(startPos.x+8,startPos.y+8),IM_COL32(151,158,170,255),"OBJECT / CHANNEL");
+    for(int frame=gTimelineStartFrame;frame<=gTimelineEndFrame;){
+        float x=trackStart.x+trackWidth*(static_cast<float>(frame-gTimelineStartFrame)/frameSpan);
+        draw->AddLine(ImVec2(x,startPos.y+8),ImVec2(x,startPos.y+rulerHeight),IM_COL32(112,120,134,210));
+        char label[20];std::snprintf(label,sizeof(label),"%d",frame);
+        draw->AddText(ImVec2(x+3,startPos.y+2),IM_COL32(170,177,189,255),label);
+        int step=frameSpan>500?100:frameSpan>200?50:frameSpan>80?20:10;
+        if(frame>gTimelineEndFrame-step)break;frame+=step;
     }
-    const NwrasSceneNode* animatedNode=gScene.Graph().Find(gSelectedEntity);
-    const char* trackName=animatedNode?animatedNode->name.c_str():"Select an object";
-    const float y=start.y+rulerHeight;
-    draw->AddRectFilled(ImVec2(start.x,y),ImVec2(start.x+fullWidth,y+rowHeight),IM_COL32(39,43,51,255));
-    draw->AddText(ImVec2(start.x+9,y+7),IM_COL32(205,210,219,255),trackName);
-    draw->AddLine(ImVec2(trackStart.x,y),ImVec2(trackStart.x,y+rowHeight),IM_COL32(65,71,82,150));
-    for(int frame=0;frame<=250;frame+=25){
-        float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
-        draw->AddLine(ImVec2(x,y),ImVec2(x,y+rowHeight),IM_COL32(67,73,84,115));
+    std::vector<NwrasEntityId> tracks=gAnimation.AnimatedEntities();
+    if(gSelectedEntity!=NWrasInvalidEntity&&std::find(tracks.begin(),tracks.end(),gSelectedEntity)==tracks.end())tracks.push_back(gSelectedEntity);
+    std::sort(tracks.begin(),tracks.end());
+    const float rowsBottom=startPos.y+rulerHeight+rowHeight*static_cast<float>(tracks.size());
+    const ImVec2 mouse=ImGui::GetIO().MousePos;
+    const bool hovered=ImGui::IsWindowHovered();
+    const bool inTrackArea=mouse.x>=trackStart.x&&mouse.x<=trackStart.x+trackWidth&&mouse.y>=startPos.y&&mouse.y<=rowsBottom;
+    auto frameFromX=[&](float x){return std::max(gTimelineStartFrame,std::min(gTimelineEndFrame,gTimelineStartFrame+static_cast<int>(std::round((x-trackStart.x)/trackWidth*frameSpan))));};
+    if(hovered&&inTrackArea&&ImGui::IsMouseClicked(0)){
+        gFrame=frameFromX(mouse.x);
+        gSelectedAnimationKeyEntity=NWrasInvalidEntity;gSelectedAnimationKeyFrame=-1;
+        if(mouse.y>=startPos.y+rulerHeight){
+            int row=static_cast<int>((mouse.y-startPos.y-rulerHeight)/rowHeight);
+            if(row>=0&&row<static_cast<int>(tracks.size())){
+                const auto id=tracks[static_cast<std::size_t>(row)];
+                const auto* keys=gAnimation.Keys(id);
+                if(keys)for(const auto& key:*keys){
+                    float kx=trackStart.x+trackWidth*(static_cast<float>(key.frame-gTimelineStartFrame)/frameSpan);
+                    if(std::fabs(mouse.x-kx)<=8.0f){gSelectedAnimationKeyEntity=id;gSelectedAnimationKeyFrame=key.frame;gDraggingAnimationKey=true;break;}
+                }
+            }
+        }
     }
-    const auto* keys=gAnimation.Keys(gSelectedEntity);
-    if(keys) for(const auto& key:*keys){
-        if(key.frame<0||key.frame>250)continue;
-        float x=trackStart.x+trackWidth*(static_cast<float>(key.frame)/250.0f);
-        ImVec2 center(x,y+rowHeight*0.5f);
-        draw->AddQuadFilled(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),IM_COL32(239,153,75,255));
-        draw->AddQuad(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),IM_COL32(255,220,175,255),1.0f);
+    if(gDraggingAnimationKey&&hovered&&ImGui::IsMouseDown(0)&&gSelectedAnimationKeyEntity!=NWrasInvalidEntity){
+        int target=frameFromX(mouse.x);
+        if(target!=gSelectedAnimationKeyFrame&&gAnimation.MoveKey(gSelectedAnimationKeyEntity,gSelectedAnimationKeyFrame,target))
+            gSelectedAnimationKeyFrame=target;
     }
-
-    float headX=trackStart.x+trackWidth*(static_cast<float>(gFrame)/250.0f);
-    float bottom=start.y+rulerHeight+rowHeight;
-    draw->AddLine(ImVec2(headX,start.y),ImVec2(headX,bottom),IM_COL32(238,91,75,255),2.0f);
-    draw->AddTriangleFilled(ImVec2(headX-5,start.y+1),ImVec2(headX+5,start.y+1),ImVec2(headX,start.y+8),IM_COL32(238,91,75,255));
-    ImGui::Dummy(ImVec2(fullWidth,rulerHeight+rowHeight));
+    if(ImGui::IsMouseReleased(0))gDraggingAnimationKey=false;
+    for(std::size_t row=0;row<tracks.size();++row){
+        const auto id=tracks[row];const auto* node=gScene.Graph().Find(id);
+        const float y=startPos.y+rulerHeight+rowHeight*static_cast<float>(row);
+        const ImU32 bg=id==gSelectedEntity?IM_COL32(53,48,43,255):IM_COL32(39,43,51,255);
+        draw->AddRectFilled(ImVec2(startPos.x,y),ImVec2(startPos.x+fullWidth,y+rowHeight),bg);
+        draw->AddText(ImVec2(startPos.x+8,y+7),IM_COL32(205,210,219,255),node?node->name.c_str():"Missing entity");
+        draw->AddLine(ImVec2(trackStart.x,y),ImVec2(trackStart.x,y+rowHeight),IM_COL32(65,71,82,150));
+        const auto* keys=gAnimation.Keys(id);
+        if(keys)for(const auto& key:*keys){
+            if(key.frame<gTimelineStartFrame||key.frame>gTimelineEndFrame)continue;
+            float x=trackStart.x+trackWidth*(static_cast<float>(key.frame-gTimelineStartFrame)/frameSpan);
+            ImVec2 center(x,y+rowHeight*0.5f);
+            bool selected=id==gSelectedAnimationKeyEntity&&key.frame==gSelectedAnimationKeyFrame;
+            ImU32 fill=selected?IM_COL32(255,203,116,255):IM_COL32(239,153,75,255);
+            draw->AddQuadFilled(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),fill);
+            draw->AddQuad(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),IM_COL32(255,220,175,255),1.0f);
+        }
+    }
+    if(gSelectedAnimationKeyEntity!=NWrasInvalidEntity){
+        ImGui::SetCursorScreenPos(ImVec2(startPos.x,startPos.y+rulerHeight+rowHeight*static_cast<float>(tracks.size())+4));
+        ImGui::Text("Selected key: Entity %u, Frame %d",gSelectedAnimationKeyEntity,gSelectedAnimationKeyFrame);
+        ImGui::SameLine();
+        if(ImGui::SmallButton("Delete Selected Key")){gAnimation.RemoveKey(gSelectedAnimationKeyEntity,gSelectedAnimationKeyFrame);gSelectedAnimationKeyEntity=NWrasInvalidEntity;gSelectedAnimationKeyFrame=-1;}
+    }
+    float headX=trackStart.x+trackWidth*(static_cast<float>(gFrame-gTimelineStartFrame)/frameSpan);
+    draw->AddLine(ImVec2(headX,startPos.y),ImVec2(headX,rowsBottom),IM_COL32(238,91,75,255),2.0f);
+    draw->AddTriangleFilled(ImVec2(headX-5,startPos.y+1),ImVec2(headX+5,startPos.y+1),ImVec2(headX,startPos.y+8),IM_COL32(238,91,75,255));
+    ImGui::Dummy(ImVec2(fullWidth,rulerHeight+rowHeight*static_cast<float>(tracks.size())+28.0f));
     ImGui::EndChild();
     ImGui::End();
 }
