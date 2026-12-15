@@ -33,6 +33,6 @@ public:
 private:
     std::vector<NwrasRenderBackendInfo> backends_;
     std::string viewportBackend_ = "legacy-opengl-preview";
-    std::string finalBackend_ = "cycles";
+    std::string finalBackend_ = "nwras-cpu-path-tracer";
     std::string lastError_;
 };
