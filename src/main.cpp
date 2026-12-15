@@ -986,10 +986,11 @@ void DrawRenderSettings() {
 
         ImGui::Spacing();
         ImGui::Text("Final Renderer");
-        ImGui::Text("Blender Cycles");
+        ImGui::Text("NWras CPU Renderer");
         ImGui::SameLine();
-        ImGui::TextDisabled("(not integrated yet)");
-        ImGui::TextWrapped("Cycles is the planned path-tracing backend. It cannot render this project's scene until the scene, geometry, camera, material and light bridge is implemented.");
+        ImGui::TextDisabled("(available in renderer core)");
+        ImGui::TextWrapped("CPU triangle rendering with direct lighting and hard shadows. It does not require Vulkan or GPU compute, making it suitable for legacy graphics hardware. The first version is deliberately simple and is not yet a full Cycles-quality path tracer.");
+        ImGui::TextWrapped("The renderer core and tests are now part of the build. The Render Image command and final-image display are still being connected to the editor.");
 
         ImGui::Separator();
         ImGui::TextDisabled("BACKEND REGISTRY");
