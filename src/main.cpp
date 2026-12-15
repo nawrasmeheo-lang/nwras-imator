@@ -131,6 +131,7 @@ void InitializeDefaultScene() {
     gTransformHistory.clear();
     gTransformHistoryCursor = 0;
     gScene.Clear();
+    gAnimation.Clear();
     gSceneRoot = gScene.CreateEntity("Scene Collection");
     const auto camera = gScene.CreateEntity("Camera", gSceneRoot);
     gScene.AddCamera({camera, 50.0f, 0.1f, 1000.0f, true});
