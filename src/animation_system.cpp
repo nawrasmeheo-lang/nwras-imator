@@ -46,6 +46,7 @@ bool NwrasAnimationSystem::RemoveKey(NwrasEntityId entity,int frame){
 }
 bool NwrasAnimationSystem::RemoveTrack(NwrasEntityId entity){interpolation_.erase(entity);return tracks_.erase(entity)>0;}
 bool NwrasAnimationSystem::Evaluate(NwrasEntityId entity,int frame,NwrasCoreTransform& result,NwrasInterpolation mode)const{
+ if(mode!=NwrasInterpolation::Linear&&mode!=NwrasInterpolation::Step&&mode!=NwrasInterpolation::Smooth)return false;
  auto it=tracks_.find(entity);if(it==tracks_.end()||it->second.empty()||frame<1)return false;
  const auto& keys=it->second;
  auto upper=std::lower_bound(keys.begin(),keys.end(),frame,[](const NwrasAnimationKey&k,int f){return k.frame<f;});
@@ -83,7 +84,9 @@ bool NwrasAnimationSystem::SetKeyTransform(NwrasEntityId entity,int frame,const 
  if(key==it->second.end()||key->frame!=frame)return false;key->transform=value;return true;
 }
 bool NwrasAnimationSystem::SetInterpolation(NwrasEntityId entity,NwrasInterpolation mode){
- if(tracks_.find(entity)==tracks_.end())return false;interpolation_[entity]=mode;return true;
+ if(tracks_.find(entity)==tracks_.end())return false;
+ if(mode!=NwrasInterpolation::Linear&&mode!=NwrasInterpolation::Step&&mode!=NwrasInterpolation::Smooth)return false;
+ interpolation_[entity]=mode;return true;
 }
 NwrasInterpolation NwrasAnimationSystem::Interpolation(NwrasEntityId entity)const{
  auto it=interpolation_.find(entity);return it==interpolation_.end()?NwrasInterpolation::Linear:it->second;
