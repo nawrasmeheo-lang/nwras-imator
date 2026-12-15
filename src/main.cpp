@@ -1557,6 +1557,32 @@ int main() {
         DrawOutliner();
         DrawProperties();
         DrawTimeline();
+        {
+            static double playbackAccumulator = 0.0;
+            static double lastPlaybackTime = glfwGetTime();
+            static int lastEvaluatedFrame = -1;
+            const double now = glfwGetTime();
+            const double elapsed = std::max(0.0, std::min(0.25, now - lastPlaybackTime));
+            lastPlaybackTime = now;
+            if (gPlaying) {
+                playbackAccumulator += elapsed;
+                constexpr double frameDuration = 1.0 / 24.0;
+                while (playbackAccumulator >= frameDuration) {
+                    playbackAccumulator -= frameDuration;
+                    ++gFrame;
+                    if (gFrame > gTimelineEndFrame) gFrame = gTimelineStartFrame;
+                }
+            } else playbackAccumulator = 0.0;
+            if (lastEvaluatedFrame != gFrame || gPlaying) {
+                for (const auto entity : gAnimation.AnimatedEntities()) {
+                    auto* node = gScene.Graph().Find(entity);
+                    NwrasCoreTransform value;
+                    if (node && gAnimation.Evaluate(entity, gFrame, value))
+                        gScene.SetEntityTransform(entity, value);
+                }
+                lastEvaluatedFrame = gFrame;
+            }
+        }
         DrawRenderSettings();
         DrawAuxiliaryWindows();
         DrawHelpWindows();
