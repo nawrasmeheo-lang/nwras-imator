@@ -38,6 +38,11 @@ int gSelectedObject = 0;
 int gWorkspace = 0;
 int gViewportEditor = 0, gOutlinerEditor = 5, gPropertiesEditor = 6, gTimelineEditor = 1;
 bool gPlaying = false;
+bool gAutoKey = false;
+NwrasEntityId gSelectedAnimationKeyEntity = NWrasInvalidEntity;
+int gSelectedAnimationKeyFrame = -1;
+char gAnimationFilePath[256] = "animation.nwanim";
+int gPlaybackFps = 24;
 bool gShowGrid = true;
 bool gShowAxes = true;
 bool gShowToolbar = true;
@@ -847,14 +852,30 @@ void DrawProperties() {
             float scale[3]={node->local.scale.x,node->local.scale.y,node->local.scale.z};
             if (ImGui::DragFloat3("Scale",scale,0.01f,0.001f,1000.0f,"%.3f")) {
                 auto t=node->local; t.scale={scale[0],scale[1],scale[2]}; gScene.SetEntityTransform(node->id,t);
+                if(gAutoKey) gAnimation.InsertKey(node->id,gFrame,t);
+            }
+            float qx=node->local.rotation.x,qy=node->local.rotation.y,qz=node->local.rotation.z,qw=node->local.rotation.w;
+            float roll=std::atan2(2.0f*(qw*qx+qy*qz),1.0f-2.0f*(qx*qx+qy*qy));
+            float sinp=2.0f*(qw*qy-qz*qx);
+            float pitch=std::fabs(sinp)>=1.0f?std::copysign(1.57079632679f,sinp):std::asin(sinp);
+            float yaw=std::atan2(2.0f*(qw*qz+qx*qy),1.0f-2.0f*(qy*qy+qz*qz));
+            float rotation[3]={roll*57.2957795f,pitch*57.2957795f,yaw*57.2957795f};
+            if(ImGui::DragFloat3("Rotation",rotation,0.5f)){
+                auto t=node->local;t.rotation=NwrasQuaternion::FromEulerDegrees({rotation[0],rotation[1],rotation[2]});
+                gScene.SetEntityTransform(node->id,t);if(gAutoKey)gAnimation.InsertKey(node->id,gFrame,t);
             }
             ImGui::Separator();
             ImGui::TextDisabled("ANIMATION");
+            ImGui::Checkbox("Auto Key", &gAutoKey);
             ImGui::Text("Keyframes: %d", static_cast<int>(gAnimation.KeyCount(node->id)));
-            if (ImGui::Button("Insert Keyframe at Current Frame", ImVec2(-1,0)))
+            if (ImGui::Button("Insert / Update Keyframe", ImVec2(-1,0)))
                 gAnimation.InsertKey(node->id, gFrame, node->local);
             if (ImGui::Button("Delete Key at Current Frame", ImVec2(-1,0)))
                 gAnimation.RemoveKey(node->id, gFrame);
+            int interpolation=gAnimation.Interpolation(node->id)==NwrasInterpolation::Linear?0:1;
+            const char* interpolationNames[]={"Linear / Smooth Rotation","Step / Hold"};
+            if(ImGui::Combo("Interpolation",&interpolation,interpolationNames,2) && gAnimation.KeyCount(node->id)>0)
+                gAnimation.SetInterpolation(node->id,interpolation==0?NwrasInterpolation::Linear:NwrasInterpolation::Step);
 
             if (const auto* component=gScene.MeshRenderer(node->id)) {
                 bool visible=component->visible;
