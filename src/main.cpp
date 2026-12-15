@@ -41,6 +41,7 @@ bool gPlaying = false;
 bool gAutoKey = false;
 NwrasEntityId gSelectedAnimationKeyEntity = NWrasInvalidEntity;
 int gSelectedAnimationKeyFrame = -1;
+bool gDraggingAnimationKey = false;
 char gAnimationFilePath[256] = "animation.nwanim";
 int gPlaybackFps = 24;
 bool gShowGrid = true;
@@ -847,7 +848,7 @@ void DrawProperties() {
             ImGui::TextDisabled("TRANSFORM");
             float pos[3]={node->local.position.x,node->local.position.y,node->local.position.z};
             if (ImGui::DragFloat3("Location",pos,0.05f,0.0f,0.0f,"%.3f")) {
-                auto t=node->local; t.position={pos[0],pos[1],pos[2]}; gScene.SetEntityTransform(node->id,t);
+                auto t=node->local; t.position={pos[0],pos[1],pos[2]}; gScene.SetEntityTransform(node->id,t);\n                if(gAutoKey) gAnimation.InsertKey(node->id,gFrame,t);
             }
             float scale[3]={node->local.scale.x,node->local.scale.y,node->local.scale.z};
             if (ImGui::DragFloat3("Scale",scale,0.01f,0.001f,1000.0f,"%.3f")) {
@@ -1639,7 +1640,7 @@ int main() {
             lastPlaybackTime = now;
             if (gPlaying) {
                 playbackAccumulator += elapsed;
-                constexpr double frameDuration = 1.0 / 24.0;
+                const double frameDuration = 1.0 / static_cast<double>(gPlaybackFps);
                 while (playbackAccumulator >= frameDuration) {
                     playbackAccumulator -= frameDuration;
                     ++gFrame;
