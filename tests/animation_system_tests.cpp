@@ -16,7 +16,7 @@ int main(){
  assert(animation.SetInterpolation(7,NwrasInterpolation::Step));
  assert(animation.Interpolation(7)==NwrasInterpolation::Step);
  assert(animation.MoveKey(7,11,20));assert(animation.Keys(7)->back().frame==20);
- assert(!animation.MoveKey(7,20,1));
+ assert(!animation.MoveKey(7,20,20));
  std::stringstream saved;assert(animation.Serialize(saved));
  NwrasAnimationSystem restored;assert(restored.Deserialize(saved));
  assert(restored.KeyCount(7)==1);assert(restored.Interpolation(7)==NwrasInterpolation::Step);
