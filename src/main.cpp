@@ -949,28 +949,27 @@ void DrawTimeline() {
         if(major){char label[16];std::snprintf(label,sizeof(label),"%d",frame);
             draw->AddText(ImVec2(x+3,start.y+2),IM_COL32(170,177,189,255),label);}
     }
-    const char* channels[]={"Camera","Cube","Light"};
-    const ImU32 fills[]={IM_COL32(229,166,75,255),IM_COL32(110,171,207,255),IM_COL32(126,177,137,255)};
-    const float keyFrames[]={20,80,140,200};
-    for(int row=0;row<3;++row){
-        float y=start.y+rulerHeight+row*rowHeight;
-        draw->AddRectFilled(ImVec2(start.x,y),ImVec2(start.x+fullWidth,y+rowHeight),
-            row%2?IM_COL32(34,38,45,255):IM_COL32(39,43,51,255));
-        draw->AddText(ImVec2(start.x+9,y+7),IM_COL32(205,210,219,255),channels[row]);
-        draw->AddLine(ImVec2(trackStart.x,y),ImVec2(trackStart.x,y+rowHeight),IM_COL32(65,71,82,150));
-        for(int frame=0;frame<=250;frame+=25){
-            float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
-            draw->AddLine(ImVec2(x,y),ImVec2(x,y+rowHeight),IM_COL32(67,73,84,115));
-        }
-        for(int key=0;key<4;++key){
-            float x=trackStart.x+trackWidth*(keyFrames[key]/250.0f);
-            ImVec2 c(x,y+rowHeight*0.5f);float r=5.7f;
-            draw->AddQuadFilled(ImVec2(c.x,c.y-r),ImVec2(c.x+r,c.y),ImVec2(c.x,c.y+r),ImVec2(c.x-r,c.y),fills[row]);
-            draw->AddQuad(ImVec2(c.x,c.y-r),ImVec2(c.x+r,c.y),ImVec2(c.x,c.y+r),ImVec2(c.x-r,c.y),IM_COL32(255,225,170,255),1.0f);
-        }
+    const NwrasSceneNode* animatedNode=gScene.Graph().Find(gSelectedEntity);
+    const char* trackName=animatedNode?animatedNode->name.c_str():"Select an object";
+    const float y=start.y+rulerHeight;
+    draw->AddRectFilled(ImVec2(start.x,y),ImVec2(start.x+fullWidth,y+rowHeight),IM_COL32(39,43,51,255));
+    draw->AddText(ImVec2(start.x+9,y+7),IM_COL32(205,210,219,255),trackName);
+    draw->AddLine(ImVec2(trackStart.x,y),ImVec2(trackStart.x,y+rowHeight),IM_COL32(65,71,82,150));
+    for(int frame=0;frame<=250;frame+=25){
+        float x=trackStart.x+trackWidth*(static_cast<float>(frame)/250.0f);
+        draw->AddLine(ImVec2(x,y),ImVec2(x,y+rowHeight),IM_COL32(67,73,84,115));
     }
+    const auto* keys=gAnimation.Keys(gSelectedEntity);
+    if(keys) for(const auto& key:*keys){
+        if(key.frame<0||key.frame>250)continue;
+        float x=trackStart.x+trackWidth*(static_cast<float>(key.frame)/250.0f);
+        ImVec2 center(x,y+rowHeight*0.5f);
+        draw->AddQuadFilled(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),IM_COL32(239,153,75,255));
+        draw->AddQuad(ImVec2(center.x,center.y-6),ImVec2(center.x+6,center.y),ImVec2(center.x,center.y+6),ImVec2(center.x-6,center.y),IM_COL32(255,220,175,255),1.0f);
+    }
+
     float headX=trackStart.x+trackWidth*(static_cast<float>(gFrame)/250.0f);
-    float bottom=start.y+rulerHeight+3.0f*rowHeight;
+    float bottom=start.y+rulerHeight+rowHeight;
     draw->AddLine(ImVec2(headX,start.y),ImVec2(headX,bottom),IM_COL32(238,91,75,255),2.0f);
     draw->AddTriangleFilled(ImVec2(headX-5,start.y+1),ImVec2(headX+5,start.y+1),ImVec2(headX,start.y+8),IM_COL32(238,91,75,255));
     ImGui::Dummy(ImVec2(fullWidth,rulerHeight+3.0f*rowHeight));
