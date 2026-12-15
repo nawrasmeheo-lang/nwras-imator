@@ -7,16 +7,20 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    name: CMake build
+    name: Build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-2022, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v4
 
       - name: Install Linux graphics dependencies
         if: runner.os == 'Linux'
@@ -24,16 +28,25 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev libx11-dev libxext-dev libxfixes-dev libxrender-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libwayland-dev wayland-protocols
 
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure Windows x64 (static MSVC runtime)
+        if: runner.os == 'Windows'
+        run: >
+          cmake -S . -B build -A x64
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DBUILD_SHARED_LIBS=OFF
 
-      - name: Build application and native example extensions
+      - name: Configure Linux and macOS
+        if: runner.os != 'Windows'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+
+      - name: Build application and example plugins
         run: cmake --build build --config Release --parallel 2
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Package Windows application
+      - name: Assemble Windows portable package
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -44,25 +57,47 @@ jobs:
           $exe = Get-ChildItem -Path build -Filter 'nwras-imator.exe' -Recurse -File |
             Where-Object { $_.FullName -notmatch '[\\/]CMakeFiles[\\/]' } |
             Select-Object -First 1
-          if (-not $exe) { throw 'nwras-imator.exe was not produced by the build.' }
-          Copy-Item $exe.FullName $package
+          if (-not $exe) { throw 'Build did not produce nwras-imator.exe.' }
+          Copy-Item $exe.FullName (Join-Path $package 'nwras-imator.exe')
 
           $pluginRoot = Join-Path $PWD 'build/plugins'
           if (Test-Path $pluginRoot) {
             Copy-Item $pluginRoot (Join-Path $package 'plugins') -Recurse -Force
+          } else {
+            Write-Warning 'No built plugin directory was found.'
           }
 
-          @"
-          nwras-imator Windows build
+          $pluginFiles = @(Get-ChildItem (Join-Path $package 'plugins') -Recurse -File -ErrorAction SilentlyContinue)
+          if ($pluginFiles.Count -eq 0) {
+            throw 'The expected example plugin files were not packaged.'
+          }
 
-          Run nwras-imator.exe from this folder. Keep the plugins folder beside the executable.
-          This is a portable build artifact, not an installer.
-          "@ | Set-Content (Join-Path $package 'README-Windows.txt')
+          @'
+          Nwras Imator - Windows x64 portable build
 
-      - name: Upload Windows portable build
+          Requirements:
+          - Windows 10 or Windows 11, 64-bit
+          - A graphics driver with OpenGL support
+
+          How to run:
+          1. Extract the entire downloaded archive to a normal folder.
+          2. Keep the plugins folder beside nwras-imator.exe.
+          3. Double-click nwras-imator.exe.
+
+          This build uses the static MSVC C/C++ runtime. It does not bundle
+          Windows system components or graphics drivers. OpenGL is provided
+          by Windows and the installed graphics driver.
+          '@ | Set-Content (Join-Path $package 'README-Windows.txt') -Encoding UTF8
+
+          $exeSize = (Get-Item (Join-Path $package 'nwras-imator.exe')).Length
+          if ($exeSize -lt 100000) { throw "Executable is unexpectedly small ($exeSize bytes)." }
+          Get-ChildItem $package -Recurse -File | Select-Object FullName, Length
+
+      - name: Upload Windows portable package
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: nwras-imator-windows-x64
           path: package/
           if-no-files-found: error
+          retention-days: 14
